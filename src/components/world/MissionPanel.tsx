@@ -48,41 +48,27 @@ export function MissionPanel({ mission, accepted, isGuest, onClose, onExplore, o
               reveal
               intensity={1.1}
             />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0a0f1e] via-[#0a0f1e]/30 to-transparent" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#15162e] via-[#15162e]/30 to-transparent" />
             <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-ink/70 to-transparent" />
 
-            <div className="absolute left-5 top-4 flex items-center gap-2.5">
-              <span className="h-2 w-2 rounded-full" style={{ background: m.accent }} />
-              <span className="t-mono-sm text-cream/85">DESTINATION</span>
-              <span className="t-mono-sm text-cream/40">·</span>
-              <span className="t-mono-sm" style={{ color: m.accent }}>
-                {m.code}
-              </span>
-            </div>
+            <span className="t-numeral pointer-events-none absolute left-5 top-3 text-[clamp(2.8rem,7vw,4rem)]" aria-hidden="true">
+              {m.number}
+            </span>
 
             <button
               type="button"
               onClick={onClose}
               aria-label="Close mission briefing"
               data-cursor="CLOSE"
-              className="absolute right-4 top-3.5 grid h-9 w-9 place-items-center rounded-full border border-cream/25 bg-ink/60 text-cream/85 backdrop-blur-md transition-colors hover:border-coral hover:text-coral"
+              className="absolute right-4 top-3.5 grid h-9 w-9 place-items-center rounded-full border border-cream/25 bg-ink/60 text-cream/85 backdrop-blur-md transition-colors hover:border-amber hover:text-amber"
             >
               <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
                 <path d="M1.5 1.5l9 9M10.5 1.5l-9 9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
               </svg>
             </button>
 
-            <div className="absolute inset-x-5 bottom-4 flex items-end justify-between gap-3">
-              <div>
-                <div className="t-mono-sm text-cream/60">DESTINATION {m.number} / 04 — {m.district}</div>
-                <div className="t-condensed mt-1 text-lg tracking-[0.16em] text-cream">{m.locationLabel}</div>
-              </div>
-              <div
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 font-mono text-xs font-semibold"
-                style={{ borderColor: m.accent, color: m.accent, background: 'rgba(10,7,12,0.6)' }}
-              >
-                {m.number}
-              </div>
+            <div className="absolute inset-x-5 bottom-4">
+              <div className="t-condensed text-lg tracking-[0.16em] text-cream">{m.locationLabel}</div>
             </div>
           </div>
 
@@ -133,7 +119,7 @@ export function MissionPanel({ mission, accepted, isGuest, onClose, onExplore, o
           </div>
 
           {/* ---------- actions ---------- */}
-          <div className="shrink-0 border-t border-cream/12 bg-[#080b16]/90 px-5 py-4 backdrop-blur-md lg:px-6">
+          <div className="shrink-0 border-t border-cream/12 bg-[#0c0d1b]/90 px-5 py-4 backdrop-blur-md lg:px-6">
             <div className="flex items-center gap-3">
               <button
                 type="button"
@@ -156,9 +142,7 @@ export function MissionPanel({ mission, accepted, isGuest, onClose, onExplore, o
                   }
                 >
                   {accepted ? (
-                    <>
-                      ✓ MARKED — WITHDRAW
-                    </>
+                    <>✓ MARKED — WITHDRAW</>
                   ) : (
                     <>
                       {m.ctaLabel}
@@ -175,7 +159,7 @@ export function MissionPanel({ mission, accepted, isGuest, onClose, onExplore, o
                 ? 'GUEST VIEW · SIGN IN TO SAVE THIS EVENT'
                 : accepted
                   ? 'SAVED TO YOUR DEMO PROFILE — THIS BROWSER ONLY'
-                  : 'DEMO REGISTRATION · NOTHING IS SENT TO A SERVER'}
+                  : 'DEMO REGISTRATION · SAVED IN THIS BROWSER ONLY'}
             </p>
           </div>
         </>

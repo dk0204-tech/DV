@@ -33,7 +33,6 @@ export default function WorldPage() {
   });
   const [exploreId, setExploreId] = useState<MissionId | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [labelsOn, setLabelsOn] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
 
   const mapRef = useRef<MapHandle>(null);
@@ -148,7 +147,6 @@ export default function WorldPage() {
         ref={mapRef}
         selectedId={selectedId}
         onSelect={handleSelect}
-        labelsOn={labelsOn}
         panelOpen={!!selectedMission}
       />
 
@@ -159,33 +157,17 @@ export default function WorldPage() {
       <header
         className={cn(
           'pointer-events-none absolute inset-x-0 top-0 z-50 flex items-start justify-between gap-3 px-3 py-3 transition-[padding] duration-700 ease-cinema md:px-5 md:py-4',
-          selectedMission ? 'md:pr-[476px]' : 'md:pr-5',
+          selectedMission ? 'md:pr-[500px]' : 'md:pr-5',
         )}
       >
-        <div className="pointer-events-auto flex items-center gap-3 rounded-md border border-cream/10 bg-[#0a0f1e]/60 px-3 py-2 backdrop-blur-md">
+        <div className="pointer-events-auto flex items-center gap-3 rounded-sm border border-cream/10 bg-[#15162e]/70 px-3 py-2 backdrop-blur-md">
           <Link to="/" aria-label="DATAVISTA landing" data-cursor="LANDING" className="text-cream">
             <Logo />
           </Link>
-          <span className="hidden h-4 w-px bg-cream/20 md:block" />
-          <span className="t-mono-sm hidden text-cream/60 md:block">VISTA BAY · EVENT MAP</span>
         </div>
 
         <div className="pointer-events-auto flex items-center gap-1.5 md:gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setLabelsOn((v) => !v);
-              play('click');
-            }}
-            aria-pressed={labelsOn}
-            data-cursor={labelsOn ? 'HIDE LABELS' : 'SHOW LABELS'}
-            className="hidden items-center gap-2 rounded-lg border border-cream/12 bg-ink/55 px-3 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-cream/70 backdrop-blur-md transition-colors hover:text-cream md:inline-flex"
-          >
-            <span className={cn('h-1.5 w-1.5 rounded-full', labelsOn ? 'bg-turquoise' : 'bg-cream/30')} />
-            LABELS {labelsOn ? 'ON' : 'OFF'}
-          </button>
-
-          <div className="rounded-lg border border-cream/12 bg-ink/55 px-1 py-1 backdrop-blur-md">
+          <div className="rounded-sm border border-cream/12 bg-[#15162e]/70 px-1 py-1 backdrop-blur-md">
             <SoundToggle className="!px-2 !py-1.5" />
           </div>
 
@@ -198,12 +180,15 @@ export default function WorldPage() {
             aria-label="Open account panel"
             aria-expanded={profileOpen}
             data-cursor="PROFILE"
-            className="flex items-center gap-2.5 rounded-full border border-cream/15 bg-ink/60 py-1 pl-1 pr-3 text-left backdrop-blur-md transition-colors hover:border-peach/70"
+            className="flex items-center gap-2.5 rounded-full border border-cream/15 bg-[#15162e]/75 py-1 pl-1 pr-3 text-left backdrop-blur-md transition-colors hover:border-amber/70"
           >
-            <span className="relative grid h-8 w-8 place-items-center rounded-full bg-gradient-to-b from-sunset to-magenta font-display text-[11px] text-cream">
+            <span
+              className="relative grid h-8 w-8 place-items-center rounded-full font-wordmark text-[11px] text-[#fff7ea]"
+              style={{ background: 'linear-gradient(180deg, #4c5fca 0%, #813dbb 30%, #cc46a0 55%, #f76685 75%, #ffa948 100%)' }}
+            >
               {user ? initialsOf(user.name) : '?'}
               {acceptedCount > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-turquoise px-1 font-mono text-[9px] font-semibold text-ink">
+                <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-amber px-1 font-mono text-[9px] font-semibold text-ink">
                   {acceptedCount}
                 </span>
               )}
@@ -220,11 +205,10 @@ export default function WorldPage() {
       <div
         className={cn(
           'pointer-events-none absolute inset-x-0 bottom-[88px] z-30 flex justify-center px-3 transition-all duration-700 ease-cinema md:bottom-5',
-          selectedMission ? 'md:pr-[472px]' : 'md:pr-0',
+          selectedMission ? 'md:pr-[488px]' : 'md:pr-0',
         )}
       >
-        <div className="no-scrollbar pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-cream/15 bg-ink/70 p-1 backdrop-blur-md">
-          <span className="t-mono-sm hidden shrink-0 pl-3 pr-2 text-cream/40 lg:block">DESTINATIONS</span>
+        <div className="no-scrollbar pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-cream/15 bg-ink/75 p-1 backdrop-blur-md">
           {MISSIONS.map((m) => {
             const on = m.id === selectedId;
             return (
@@ -235,15 +219,15 @@ export default function WorldPage() {
                 aria-pressed={on}
                 data-cursor={m.shortName.toUpperCase()}
                 className={cn(
-                  'flex shrink-0 items-center gap-2 rounded-full px-3 py-2 font-condensed text-[11px] font-medium uppercase tracking-[0.16em] transition-colors duration-300',
+                  'flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 font-condensed text-[11px] font-medium uppercase tracking-[0.16em] transition-colors duration-300',
                   on ? 'text-ink' : 'text-cream/75 hover:bg-cream/10 hover:text-cream',
                 )}
                 style={on ? { background: m.accent } : undefined}
               >
-                <span className={cn('font-mono text-[9px]', on ? 'text-ink/70' : 'text-cream/45')}>{m.number}</span>
+                <span className={cn('h-1.5 w-1.5 rounded-full', on ? 'bg-ink/70' : '')} style={on ? undefined : { background: m.accent }} aria-hidden="true" />
                 {m.shortName}
                 {user?.accepted.includes(m.id) && (
-                  <span className={cn('h-1.5 w-1.5 rounded-full', on ? 'bg-ink/70' : 'bg-turquoise')} aria-label="Marked" />
+                  <span className={cn('h-1.5 w-1.5 rounded-full', on ? 'bg-ink/70' : 'bg-amber')} aria-label="Marked" />
                 )}
               </button>
             );
@@ -293,13 +277,12 @@ export default function WorldPage() {
         )}
       >
         {toast && (
-          <div className="hud-panel flex items-center gap-3 rounded-lg border-t-2 border-t-turquoise px-4 py-3">
-            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-turquoise/20 font-mono text-[11px] text-turquoise">✓</span>
+          <div className="hud-panel flex items-center gap-3 rounded-sm border-l-2 border-l-amber px-4 py-3">
+            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-amber/20 font-mono text-[11px] text-amber">✓</span>
             <span className="text-sm font-light leading-snug tracking-wide text-cream/90">{toast}</span>
           </div>
         )}
       </div>
-
     </div>
   );
 }

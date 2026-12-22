@@ -8,42 +8,39 @@ interface HeroOverlayProps {
 }
 
 /**
- * Scene 01 — Arrival. A cinematic GTA VI-style hero: the 3D city stays visible,
- * with a heavy stacked wordmark, a separate gradient monogram and clear actions.
+ * Scene 01 — Arrival. The real-time city stays visible behind a GTA VI-style
+ * hero lockup: stacked cream wordmark, sunset-gradient DV monogram, one line of copy.
  */
 export function HeroOverlay({ onBegin, concealed }: HeroOverlayProps) {
   return (
     <div className={cn('relative h-full w-full overflow-hidden', concealed && 'invisible')}>
-      {/* legibility gradients, kept light so the city stays visible */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/70" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[60%] bg-gradient-to-t from-ink/90 via-ink/35 to-transparent" />
+      {/* legibility gradients, kept light so the highway and city stay visible */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[22%] bg-gradient-to-b from-ink/45 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-ink via-ink/35 via-40% to-transparent" />
+      <div className="pointer-events-none absolute inset-y-0 left-0 w-[50%] bg-gradient-to-r from-ink/55 via-ink/10 to-transparent" />
 
-      <div className="absolute inset-x-0 bottom-[7svh] px-5 md:bottom-[7svh] md:px-9 lg:px-12">
-        <div className="hero-kicker mb-9 flex items-center gap-3 md:mb-12">
-          <span className="h-px w-8 bg-magenta" />
+      <div className="absolute inset-x-0 bottom-[6svh] px-5 md:bottom-[7svh] md:px-9 lg:px-14">
+        <div className="hero-kicker mb-5 flex items-center gap-3 md:mb-6">
+          <span className="h-px w-8 bg-amber" />
           <span className="t-eyebrow text-cream/85">THE DATA ANALYTICS CLUB · MIT MANIPAL</span>
         </div>
 
-        {/* GTA VI-style wordmark + separate gradient monogram */}
-        <div className="flex items-end gap-[1.8vw]">
+        {/* GTA VI-style lockup: cream DATA / VISTA with a sunset-gradient DV */}
+        <div className="flex items-end gap-[1.2vw]">
           <h1 aria-label="DATAVISTA" className="min-w-0">
             <span className="block overflow-hidden pb-[0.02em]">
-              <span className="hero-line t-wordmark block text-[clamp(4rem,15vw,15rem)]" aria-hidden="true">
+              <span className="hero-line t-wordmark block text-[clamp(3.3rem,12vw,11.5rem)]" aria-hidden="true">
                 DATA
               </span>
             </span>
             <span className="block overflow-hidden pb-[0.02em]">
-              <span
-                className="hero-line t-wordmark block text-[clamp(4rem,15vw,15rem)]"
-                style={{ color: '#ffd9b0' }}
-                aria-hidden="true"
-              >
+              <span className="hero-line t-wordmark block pl-[0.06em] text-[clamp(3.3rem,12vw,11.5rem)]" aria-hidden="true">
                 VISTA
               </span>
             </span>
           </h1>
           <span
-            className="hero-dv t-numeral block shrink-0 translate-y-[0.03em] text-[clamp(4.6rem,16.5vw,17rem)]"
+            className="hero-dv t-numeral block shrink-0 translate-y-[0.02em] text-[clamp(3.7rem,13vw,12.4rem)]"
             aria-hidden="true"
             style={{ transform: 'rotate(-4deg)' }}
           >
@@ -51,17 +48,12 @@ export function HeroOverlay({ onBegin, concealed }: HeroOverlayProps) {
           </span>
         </div>
 
-        <div className="hero-rule mt-3 h-px w-full origin-left bg-gradient-to-r from-cream/60 via-magenta/60 to-transparent md:mt-5" />
+        <div className="hero-rule mt-4 h-px w-full origin-left bg-gradient-to-r from-cream/60 via-amber/50 to-transparent md:mt-5" />
 
         <div className="mt-5 flex flex-col gap-6 md:mt-6 md:flex-row md:items-end md:justify-between md:gap-10">
-          <div className="min-w-0">
-            <p className="hero-sub t-condensed text-[11px] tracking-[0.32em] text-cream/80 md:text-xs md:tracking-[0.36em]">
-              FOUR EVENT CATEGORIES · ONE COASTAL CITY · ONE CLUB
-            </p>
-            <p className="hero-invite t-tagline mt-2.5 text-[14px] tracking-[0.2em] text-cream md:mt-3 md:text-xl md:tracking-[0.22em]">
-              ENTER THE WORLD. <span className="text-peach">DISCOVER THE DATA.</span>
-            </p>
-          </div>
+          <p className="hero-invite t-tagline max-w-xl text-[15px] tracking-[0.16em] text-cream md:text-xl md:tracking-[0.18em]">
+            ENTER THE WORLD. <span className="t-grad">DISCOVER THE DATA.</span>
+          </p>
 
           <div className="hero-cta flex flex-wrap items-center gap-x-6 gap-y-4">
             <Magnetic>
@@ -74,22 +66,13 @@ export function HeroOverlay({ onBegin, concealed }: HeroOverlayProps) {
             </Magnetic>
             <Link
               to="/world"
-              className="t-mono text-cream/75 underline decoration-cream/25 underline-offset-[6px] transition-colors hover:text-cream"
+              className="t-condensed text-xs tracking-[0.22em] text-cream/80 underline decoration-cream/25 underline-offset-[6px] transition-colors hover:text-cream"
               data-cursor="WORLD MAP"
             >
               WORLD MAP →
             </Link>
           </div>
         </div>
-      </div>
-
-      {/* scroll cue */}
-      <div className="hero-scroll pointer-events-none absolute bottom-[calc(2svh+12px)] right-6 hidden flex-col items-center gap-3 md:flex">
-        <span className="t-mono-sm [writing-mode:vertical-rl] text-cream/60">SCROLL TO EXPLORE</span>
-        <span className="relative h-14 w-px overflow-hidden bg-cream/20">
-          <span className="absolute inset-x-0 top-0 h-1/2 animate-[cue-drop_1.9s_cubic-bezier(0.65,0,0.35,1)_infinite] bg-magenta" />
-        </span>
-        <style>{`@keyframes cue-drop { 0% { transform: translateY(-110%); } 60%, 100% { transform: translateY(220%); } }`}</style>
       </div>
     </div>
   );

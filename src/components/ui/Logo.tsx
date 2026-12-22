@@ -5,23 +5,27 @@ interface LogoProps {
   mark?: boolean;
 }
 
-/** Compact DATAVISTA wordmark used in HUD headers. */
+/** Compact DATAVISTA wordmark used in headers and panels. */
 export function Logo({ className, mark = true }: LogoProps) {
   return (
     <span className={cn('inline-flex items-center gap-2.5', className)}>
       {mark && (
-        <span className="relative grid h-6 w-6 place-items-center overflow-hidden rounded-[5px] bg-gradient-to-b from-[#ffe27a] via-[#ff5f7e] to-[#6f3bb0] shadow-[0_2px_0_#1a0912]">
+        <span
+          className="relative grid h-6 w-6 shrink-0 place-items-center overflow-hidden rounded-[3px] border border-cream/70 shadow-[0_2px_0_#1d002e]"
+          style={{ background: 'linear-gradient(180deg, #4c5fca 0%, #813dbb 24%, #cc46a0 46%, #f76685 66%, #ff885f 84%, #ffa948 100%)' }}
+          aria-hidden="true"
+        >
           <span
-            className="font-wordmark text-[13px] font-black leading-none text-cream"
-            style={{ WebkitTextStroke: '0.6px #1a0912', transform: 'translateY(0.5px)' }}
+            className="font-wordmark text-[10px] font-black leading-none tracking-[-0.02em] text-[#fff7ea]"
+            style={{ WebkitTextStroke: '0.5px #1d002e', paintOrder: 'stroke fill' }}
           >
-            D
+            DV
           </span>
         </span>
       )}
       <span
-        className="font-wordmark text-[17px] font-black uppercase leading-none tracking-[0.06em] text-current"
-        style={{ textShadow: '0.06em 0.08em 0 rgba(10, 4, 10, 0.65)' }}
+        className="font-wordmark text-[17px] font-black uppercase leading-none tracking-[0.05em] text-current"
+        style={{ textShadow: '0.05em 0.07em 0 rgba(29, 0, 46, 0.7)' }}
       >
         DATAVISTA
       </span>

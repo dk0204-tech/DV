@@ -56,9 +56,9 @@ const QUALITY: Record<
   WorldTier,
   { dpr: number; aa: boolean; shadow: number; waterSeg: number; palms: number; cars: number; hwCars: number }
 > = {
-  high: { dpr: 1.5, aa: true, shadow: 2048, waterSeg: 90, palms: 44, cars: 7, hwCars: 8 },
-  mid: { dpr: 1.25, aa: true, shadow: 1024, waterSeg: 60, palms: 30, cars: 5, hwCars: 6 },
-  low: { dpr: 1.0, aa: false, shadow: 0, waterSeg: 32, palms: 16, cars: 4, hwCars: 4 },
+  high: { dpr: 1.5, aa: true, shadow: 2048, waterSeg: 92, palms: 56, cars: 16, hwCars: 28 },
+  mid: { dpr: 1.25, aa: true, shadow: 1024, waterSeg: 62, palms: 36, cars: 10, hwCars: 16 },
+  low: { dpr: 1.0, aa: false, shadow: 0, waterSeg: 32, palms: 18, cars: 6, hwCars: 8 },
 };
 
 /* -------------------------------------------------------------------------- */
@@ -93,12 +93,18 @@ interface CamKey {
 }
 const CAM_KEYS: CamKey[] = (
   [
-    { p: 0.0, pos: [60, 27, 114], look: [-8, 15, -46], fov: 41 },
-    { p: 0.16, pos: [44, 22, 70], look: [-18, 13, -34], fov: 43 },
-    { p: 0.36, pos: [12, 29, 28], look: [-34, 17, -160], fov: 44 },
-    { p: 0.55, pos: [-1.5, 6.2, 6], look: [-3, 6.5, -92], fov: 50 },
-    { p: 0.73, pos: [7.5, 7.5, -54], look: [-18, 8, -98], fov: 46 },
-    { p: 1.0, pos: [24, 30, -138], look: [-18, 12, -238], fov: 46 },
+    // 01 Arrival — above the ocean, elevated highway sweeping across the frame.
+    { p: 0.0, pos: [46, 29, 84], look: [-10, 13, -50], fov: 43 },
+    // 02 The Coast — drops to beach level and glides beside the boulevard.
+    { p: 0.16, pos: [56, 12, 26], look: [28, 9, -96], fov: 49 },
+    // 03 The City — rises over the rooftops and the highway interchanges.
+    { p: 0.38, pos: [17, 25, 8], look: [-18, 18, -132], fov: 45 },
+    // 04 Neon Night — low, close pass along the palm-lined street.
+    { p: 0.57, pos: [3.0, 5.8, -14], look: [-8, 8.5, -104], fov: 53 },
+    // 05 The Data — accelerates along the highway deck toward the towers.
+    { p: 0.77, pos: [12.5, 23.8, -56], look: [28, 19.0, -126], fov: 48 },
+    // 06 Finale — climbs above the downtown skyline.
+    { p: 1.0, pos: [42, 35, -160], look: [-16, 16, -268], fov: 46 },
   ] as const
 ).map((k) => ({
   p: k.p,
@@ -107,16 +113,32 @@ const CAM_KEYS: CamKey[] = (
   fov: k.fov,
 }));
 
+/** Cubic Catmull-Rom through four scalar values (continuous velocity through keys). */
+function catmull(p0: number, p1: number, p2: number, p3: number, t: number): number {
+  const t2 = t * t;
+  const t3 = t2 * t;
+  return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
+}
+
 function sampleCamera(p: number, outPos: THREE.Vector3, outLook: THREE.Vector3): number {
   let i = 0;
   while (i < CAM_KEYS.length - 2 && p > CAM_KEYS[i + 1].p) i++;
-  const a = CAM_KEYS[i];
-  const b = CAM_KEYS[i + 1];
-  const raw = clamp01((p - a.p) / (b.p - a.p));
-  const t = raw * raw * (3 - 2 * raw);
-  outPos.copy(a.pos).lerp(b.pos, t);
-  outLook.copy(a.look).lerp(b.look, t);
-  return a.fov + (b.fov - a.fov) * t;
+  const k0 = CAM_KEYS[Math.max(0, i - 1)];
+  const k1 = CAM_KEYS[i];
+  const k2 = CAM_KEYS[i + 1];
+  const k3 = CAM_KEYS[Math.min(CAM_KEYS.length - 1, i + 2)];
+  const t = clamp01((p - k1.p) / (k2.p - k1.p));
+  outPos.set(
+    catmull(k0.pos.x, k1.pos.x, k2.pos.x, k3.pos.x, t),
+    catmull(k0.pos.y, k1.pos.y, k2.pos.y, k3.pos.y, t),
+    catmull(k0.pos.z, k1.pos.z, k2.pos.z, k3.pos.z, t),
+  );
+  outLook.set(
+    catmull(k0.look.x, k1.look.x, k2.look.x, k3.look.x, t),
+    catmull(k0.look.y, k1.look.y, k2.look.y, k3.look.y, t),
+    catmull(k0.look.z, k1.look.z, k2.look.z, k3.look.z, t),
+  );
+  return catmull(k0.fov, k1.fov, k2.fov, k3.fov, t);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -142,27 +164,27 @@ interface Palette {
   night: number;
   sunDir: [number, number, number];
 }
-/** Four lighting moods: golden sunset, Vice City pink dusk, neon night, restrained data night. */
+/** Four moods built on the GTA VI sunset gradient: dusk blue, orchid, flamingo, coral, tangerine, amber. */
 const PALETTES: Palette[] = [
   {
-    top: '#2a4b78', horizon: '#ffb36b', bottom: '#ff8a5c', sun: '#ffe3a3', cloud: '#ffc09a', fog: '#f0ac86',
-    fogNear: 110, fogFar: 640, waterDeep: '#145a80', waterShallow: '#3cb0b4', hemiSky: '#ffd6b0', hemiGround: '#4a3340',
-    hemiInt: 1.0, sunInt: 3.5, sunColor: '#ffd9b0', exposure: 1.15, night: 0, sunDir: [1, 0.12, -0.25],
+    top: '#3552a8', horizon: '#ff9d6e', bottom: '#ffb066', sun: '#ffe3b0', cloud: '#ffb693', fog: '#f0a98a',
+    fogNear: 170, fogFar: 900, waterDeep: '#114a78', waterShallow: '#2fa3a8', hemiSky: '#ffd2b0', hemiGround: '#3b3148',
+    hemiInt: 1.15, sunInt: 4.0, sunColor: '#ffd4a4', exposure: 1.12, night: 0.08, sunDir: [1, 0.14, -0.35],
   },
   {
-    top: '#3c2a6e', horizon: '#ff7f8e', bottom: '#ff8a5c', sun: '#ffd08a', cloud: '#ff9ab0', fog: '#e88a92',
-    fogNear: 95, fogFar: 560, waterDeep: '#1b3a6a', waterShallow: '#3a7a9a', hemiSky: '#ffa6b8', hemiGround: '#3a2438',
-    hemiInt: 0.85, sunInt: 2.3, sunColor: '#ffb08a', exposure: 1.1, night: 0.38, sunDir: [0.85, 0.06, -0.5],
+    top: '#3a2f86', horizon: '#ff8588', bottom: '#ffa26a', sun: '#ffd08a', cloud: '#ff9db0', fog: '#e88f96',
+    fogNear: 130, fogFar: 720, waterDeep: '#163a6a', waterShallow: '#337a9a', hemiSky: '#ffa6b8', hemiGround: '#332a44',
+    hemiInt: 0.9, sunInt: 2.4, sunColor: '#ffb08a', exposure: 1.1, night: 0.42, sunDir: [0.85, 0.06, -0.5],
   },
   {
-    top: '#050a1c', horizon: '#5a2a6a', bottom: '#12122a', sun: '#ff7ab8', cloud: '#3a2a5a', fog: '#141a36',
-    fogNear: 75, fogFar: 460, waterDeep: '#061226', waterShallow: '#123a56', hemiSky: '#5f6cc0', hemiGround: '#1a1424',
-    hemiInt: 0.62, sunInt: 0.75, sunColor: '#b8a8ff', exposure: 1.22, night: 0.85, sunDir: [0.3, 0.32, -1],
+    top: '#070a24', horizon: '#6b2a86', bottom: '#141632', sun: '#ff8a9e', cloud: '#3a2a5a', fog: '#141a36',
+    fogNear: 90, fogFar: 540, waterDeep: '#061226', waterShallow: '#123a56', hemiSky: '#6a72c8', hemiGround: '#1a1424',
+    hemiInt: 0.66, sunInt: 0.75, sunColor: '#c0a8ff', exposure: 1.2, night: 0.86, sunDir: [0.3, 0.32, -1],
   },
   {
     top: '#050814', horizon: '#1c2440', bottom: '#0e1226', sun: '#9db2e2', cloud: '#202844', fog: '#0d1428',
-    fogNear: 70, fogFar: 420, waterDeep: '#050d1f', waterShallow: '#0f2438', hemiSky: '#3d4c86', hemiGround: '#100f1a',
-    hemiInt: 0.45, sunInt: 0.5, sunColor: '#9fb4e0', exposure: 1.12, night: 1, sunDir: [0.25, 0.36, -1],
+    fogNear: 80, fogFar: 480, waterDeep: '#050d1f', waterShallow: '#0f2438', hemiSky: '#3d4c86', hemiGround: '#100f1a',
+    hemiInt: 0.48, sunInt: 0.55, sunColor: '#9fb4e0', exposure: 1.12, night: 1, sunDir: [0.25, 0.36, -1],
   },
 ];
 
@@ -195,7 +217,7 @@ float fbm(vec2 p) {
 void main() {
   vec3 d = normalize(vDir);
   float h = d.y;
-  vec3 col = mix(uHorizon, uTop, pow(clamp(h, 0.0, 1.0), 1.0));
+  vec3 col = mix(uHorizon, uTop, smoothstep(0.015, 0.24, h));
   col = mix(col, uBottom, smoothstep(0.0, -0.18, h));
   vec3 sd = normalize(uSunDir);
   float sdot = max(dot(d, sd), 0.0);
@@ -313,6 +335,43 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
     return item;
   };
 
+  /* ---------------- Image-based lighting (sky reflections) ---------------- */
+  const pmrem = track(new THREE.PMREMGenerator(renderer));
+  const envCache = new Map<number, THREE.Texture>();
+  const getEnv = (bucket: number): THREE.Texture => {
+    const cached = envCache.get(bucket);
+    if (cached) return cached;
+    const pal = PALETTES[Math.min(PALETTES.length - 1, Math.max(0, bucket))];
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 128;
+    const ctx = c.getContext('2d')!;
+    const g = ctx.createLinearGradient(0, 0, 0, 128);
+    g.addColorStop(0, pal.top);
+    g.addColorStop(0.42, pal.horizon);
+    g.addColorStop(0.52, pal.bottom);
+    g.addColorStop(0.62, pal.waterDeep);
+    g.addColorStop(1, pal.waterDeep);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 128);
+    const sx = 128 + pal.sunDir[0] * 90;
+    const sy = 64 - pal.sunDir[1] * 70;
+    const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, 46);
+    sg.addColorStop(0, pal.sun);
+    sg.addColorStop(0.35, 'rgba(255,220,170,0.55)');
+    sg.addColorStop(1, 'rgba(255,220,170,0)');
+    ctx.fillStyle = sg;
+    ctx.fillRect(0, 0, 256, 128);
+    const eq = new THREE.CanvasTexture(c);
+    eq.mapping = THREE.EquirectangularReflectionMapping;
+    eq.colorSpace = THREE.SRGBColorSpace;
+    const rt = pmrem.fromEquirectangular(eq).texture;
+    eq.dispose();
+    envCache.set(bucket, rt);
+    track(rt);
+    return rt;
+  };
+
   /* ---------------- Textures ---------------- */
   const texFromCanvas = (c: HTMLCanvasElement, repeatX = 1, repeatY = 1, srgb = true): THREE.CanvasTexture => {
     const t = new THREE.CanvasTexture(c);
@@ -416,13 +475,20 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
         const y = r * ch;
         const g = ctx.createLinearGradient(x, y, x + cw, y + ch);
         const tone = 52 + Math.floor(rng() * 38);
-        g.addColorStop(0, `rgb(${tone + 24},${tone + 54},${tone + 84})`);
-        g.addColorStop(1, `rgb(${tone},${tone + 22},${tone + 46})`);
+        g.addColorStop(0, `rgb(${tone + 42},${tone + 72},${tone + 104})`);
+        g.addColorStop(0.5, `rgb(${tone + 16},${tone + 42},${tone + 74})`);
+        g.addColorStop(1, `rgb(${tone - 4},${tone + 16},${tone + 40})`);
         ctx.fillStyle = g;
         ctx.fillRect(x + 2, y + 2, cw - 4, ch - 4);
-        ctx.fillStyle = '#16304a';
+        // warm interior light + mullion detail
+        ctx.fillStyle = 'rgba(255,205,150,0.10)';
+        ctx.fillRect(x + 4, y + ch * 0.58, cw - 8, 4);
+        ctx.fillStyle = '#17334e';
         ctx.fillRect(x, y, cw, 3);
         ctx.fillRect(x, y, 3, ch);
+        ctx.fillStyle = 'rgba(190,225,255,0.22)';
+        ctx.fillRect(x + cw * 0.18, y + 4, 2, ch - 8);
+        ctx.fillRect(x + cw * 0.62, y + 4, 2, ch - 8);
         if (rng() < litProb) {
           ectx.fillStyle = rng() > 0.4 ? '#ffd9a0' : '#ffe9c8';
           ectx.globalAlpha = 0.35 + rng() * 0.55;
@@ -531,7 +597,7 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
     c.height = 128;
     const ctx = c.getContext('2d')!;
     ctx.clearRect(0, 0, 512, 128);
-    ctx.font = '400 74px Anton, Impact, sans-serif';
+    ctx.font = '900 74px "Arial Black", Impact, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.shadowColor = color;
@@ -567,8 +633,9 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
         emissiveMap: emissive,
         emissive: new THREE.Color('#ffd9a8'),
         emissiveIntensity: 0,
-        roughness: 0.86,
-        metalness: 0.02,
+        roughness: 0.8,
+        metalness: 0.03,
+        envMapIntensity: 0.4,
       }),
     );
     litMaterials.push({ mat, max: 1.7 });
@@ -588,8 +655,9 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
         emissiveMap: emissive,
         emissive: new THREE.Color('#ffe1b4'),
         emissiveIntensity: 0,
-        roughness: 0.3,
-        metalness: 0.12,
+        roughness: 0.18,
+        metalness: 0.45,
+        envMapIntensity: 1.25,
       }),
     );
     litMaterials.push({ mat, max: 1.4 });
@@ -598,9 +666,13 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
     return entry;
   };
 
-  const concreteMat = track(new THREE.MeshStandardMaterial({ color: '#6c625c', roughness: 0.95 }));
-  const darkMetalMat = track(new THREE.MeshStandardMaterial({ color: '#2e2a2b', roughness: 0.55, metalness: 0.6 }));
-  const roofMat = track(new THREE.MeshStandardMaterial({ color: '#4a4240', roughness: 0.95 }));
+  const concreteMat = track(new THREE.MeshStandardMaterial({ color: '#8c8178', roughness: 0.92 }));
+  const darkMetalMat = track(new THREE.MeshStandardMaterial({ color: '#2e2a2b', roughness: 0.5, metalness: 0.65 }));
+  const roofMat = track(new THREE.MeshStandardMaterial({ color: '#574d4c', roughness: 0.92 }));
+  const trimMat = track(new THREE.MeshStandardMaterial({ color: '#f2e4cf', roughness: 0.68 }));
+  const roofPoolMat = track(
+    new THREE.MeshStandardMaterial({ color: '#2fbfd0', roughness: 0.06, metalness: 0.25, emissive: new THREE.Color('#3fd0c9'), emissiveIntensity: 0.3 }),
+  );
   const awnMatCache = new Map<string, THREE.MeshStandardMaterial>();
   const getAwningMat = (accent: string) => {
     const found = awnMatCache.get(accent);
@@ -729,7 +801,7 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
   /* ---------------- Ground planes ---------------- */
   const roadTex = makeRoadTextures();
   roadTex.repeat.set(1, 460 / 16);
-  const roadMat = track(new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.42, metalness: 0.05 }));
+  const roadMat = track(new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.9, metalness: 0.0, envMapIntensity: 0.18 }));
   const road = new THREE.Mesh(track(new THREE.PlaneGeometry(16, 460)), roadMat);
   road.rotation.x = -Math.PI / 2;
   road.position.set(0, 0.02, -110);
@@ -813,9 +885,35 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
     mesh.castShadow = cfg.shadow > 0;
     mesh.receiveShadow = true;
     group.add(mesh);
+    // art-deco setbacks and a cream vertical fin
+    const trim1 = new THREE.Mesh(track(new THREE.BoxGeometry(spec.w * 0.82, 0.22, spec.d * 0.88)), trimMat);
+    trim1.position.set(-spec.w * 0.05, h * 0.6 + 0.11, 0);
+    group.add(trim1);
+    const trim2 = new THREE.Mesh(track(new THREE.BoxGeometry(spec.w * 0.54, 0.2, spec.d * 0.66)), trimMat);
+    trim2.position.set(-spec.w * 0.09, h * 0.86 + 0.1, 0);
+    group.add(trim2);
+    const fin = new THREE.Mesh(track(new THREE.BoxGeometry(0.34, h * 0.56, 0.6)), trimMat);
+    fin.position.set(spec.w / 2 - 0.06, h * 0.3, 0);
+    group.add(fin);
+    // rooftop pool on taller hotels
+    if (spec.h >= 21) {
+      const pool = new THREE.Mesh(track(new THREE.BoxGeometry(spec.w * 0.26, 0.14, spec.d * 0.32)), roofPoolMat);
+      pool.position.set(-spec.w * 0.09, h + 0.12, 0);
+      group.add(pool);
+      const deck = new THREE.Mesh(track(new THREE.BoxGeometry(spec.w * 0.36, 0.1, spec.d * 0.42)), trimMat);
+      deck.position.set(-spec.w * 0.09, h + 0.06, 0);
+      group.add(deck);
+    }
     addRoofDetails(group, spec.w * 0.5, spec.d * 0.62, h + 0.02, false);
 
     const frontX = spec.x + spec.w / 2;
+    // warm shop-front glow along the ground floor
+    const shopMat = track(new THREE.MeshBasicMaterial({ color: spec.accent, transparent: true, opacity: 0.18, toneMapped: false }));
+    const shop = new THREE.Mesh(track(new THREE.PlaneGeometry(Math.min(spec.d * 0.7, 10), 2.1)), shopMat);
+    shop.rotation.y = Math.PI / 2;
+    shop.position.set(frontX + 0.06, 1.8, spec.z);
+    scene.add(shop);
+    glowMaterials.push({ mat: shopMat, day: 0.18, night: 0.5 });
     // canopy / awning
     const awn = new THREE.Mesh(track(new THREE.BoxGeometry(2.4, 0.22, Math.min(spec.d * 0.72, 10))), getAwningMat(spec.accent));
     awn.position.set(frontX + 1.1, 4.0, spec.z);
@@ -1087,6 +1185,83 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
   poleMesh.castShadow = cfg.shadow > 0;
   scene.add(poleMesh, glowMesh);
 
+  /* ---------------- Beach props: umbrellas, boats, distant islands ---------------- */
+  const umbrellaGeo = track(
+    mergeGeometries(
+      [
+        nonIndexed(new THREE.ConeGeometry(1.5, 0.5, 8, 1, true).translate(0, 2.25, 0)),
+        nonIndexed(new THREE.CylinderGeometry(0.04, 0.05, 2.3, 5).translate(0, 1.15, 0)),
+      ],
+      false,
+    ) as THREE.BufferGeometry,
+  );
+  const umbrellaColors = ['#f76685', '#ffa948', '#ff885f', '#f4eadb', '#3fd0c9', '#cc46a0'];
+  const umbrellaSpots: Array<{ x: number; z: number; s: number; r: number; c: number }> = [];
+  for (let z = 96; z > -186; z -= 11 + rng() * 5) {
+    for (let k = 0; k < 2; k++) {
+      umbrellaSpots.push({ x: 20 + rng() * 15, z: z - rng() * 6, s: 0.8 + rng() * 0.35, r: rng() * 6.28, c: Math.floor(rng() * umbrellaColors.length) });
+    }
+  }
+  const umbrellas = new THREE.InstancedMesh(
+    umbrellaGeo,
+    track(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.72, side: THREE.DoubleSide })),
+    umbrellaSpots.length,
+  );
+  const uCol = new THREE.Color();
+  umbrellaSpots.forEach((u, i) => {
+    dummy.position.set(u.x, 0, u.z);
+    dummy.rotation.set(0, u.r, 0);
+    dummy.scale.set(u.s, u.s, u.s);
+    dummy.updateMatrix();
+    umbrellas.setMatrixAt(i, dummy.matrix);
+    umbrellas.setColorAt(i, uCol.set(umbrellaColors[u.c]));
+  });
+  umbrellas.castShadow = cfg.shadow > 0;
+  umbrellas.frustumCulled = false;
+  scene.add(umbrellas);
+
+  const boatHullMat = track(new THREE.MeshStandardMaterial({ color: '#f4eadb', roughness: 0.4, metalness: 0.15 }));
+  const boatTrimMat = track(new THREE.MeshStandardMaterial({ color: '#f76685', roughness: 0.5 }));
+  const boatWakeMat = track(
+    new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.28, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }),
+  );
+  const wakeGeo = track(new THREE.PlaneGeometry(2.2, 12).rotateX(-Math.PI / 2));
+  const boatHullGeo = track(new THREE.BoxGeometry(2.2, 0.75, 5.4));
+  const boatCabinGeo = track(new THREE.BoxGeometry(1.6, 0.7, 2.0));
+  const boatBowGeo = track(new THREE.ConeGeometry(1.25, 2.0, 4).rotateY(Math.PI / 4).rotateX(-Math.PI / 2));
+  interface BoatRig {
+    group: THREE.Group;
+    x: number;
+    z0: number;
+    speed: number;
+    phase: number;
+  }
+  const boats: BoatRig[] = [];
+  for (let i = 0; i < 7; i++) {
+    const g = new THREE.Group();
+    const hull = new THREE.Mesh(boatHullGeo, boatHullMat);
+    hull.position.y = 0.2;
+    const cabin = new THREE.Mesh(boatCabinGeo, i % 2 ? boatTrimMat : boatHullMat);
+    cabin.position.set(0, 0.85, -0.4);
+    const bow = new THREE.Mesh(boatBowGeo, boatHullMat);
+    bow.position.set(0, 0.2, -3.1);
+    const wake = new THREE.Mesh(wakeGeo, boatWakeMat);
+    wake.position.set(0, 0.08, 7.5);
+    g.add(hull, cabin, bow, wake);
+    const x = 68 + rng() * 120;
+    const speed = (rng() > 0.45 ? 1 : -1) * (3.5 + rng() * 4);
+    g.rotation.y = speed > 0 ? Math.PI : 0;
+    scene.add(g);
+    boats.push({ group: g, x, z0: rng() * 420 - 180, speed, phase: rng() * 6.28 });
+  }
+  const islandMat = track(new THREE.MeshStandardMaterial({ color: '#2d3c60', roughness: 1 }));
+  [[120, -470, 150, 18], [330, -500, 190, 26], [-40, -520, 120, 14], [470, -430, 130, 15]].forEach(([ix, iz, sw, sh]) => {
+    const island = new THREE.Mesh(track(new THREE.SphereGeometry(1, 20, 10)), islandMat);
+    island.position.set(ix, -3, iz);
+    island.scale.set(sw, sh, sw * 0.55);
+    scene.add(island);
+  });
+
   /* ---------------- Elevated coastal highway ---------------- */
   const hwCurve = new THREE.CatmullRomCurve3(
     [
@@ -1133,7 +1308,7 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
     return track(g);
   };
   const hwV = hwPts.map((p) => p.v);
-  const HW_HALF = 6.6;
+  const HW_HALF = 7.5;
   const hwLeft = hwPts.map((p) => p.pos.clone().addScaledVector(p.right, HW_HALF));
   const hwRight = hwPts.map((p) => p.pos.clone().addScaledVector(p.right, -HW_HALF));
   const hwTex = track(roadTex.clone());
@@ -1141,62 +1316,97 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
   hwTex.wrapS = hwTex.wrapT = THREE.RepeatWrapping;
   hwTex.needsUpdate = true;
   const highwayMat = track(
-    new THREE.MeshStandardMaterial({ map: hwTex, roughness: 0.4, metalness: 0.08, side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({ map: hwTex, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.15, side: THREE.DoubleSide }),
   );
   const hwDeck = new THREE.Mesh(makeRibbon(hwLeft, hwRight, hwV), highwayMat);
   hwDeck.receiveShadow = cfg.shadow > 0;
   scene.add(hwDeck);
+
+  const fasciaMat = track(new THREE.MeshStandardMaterial({ color: '#c9b9a6', roughness: 0.82, side: THREE.DoubleSide }));
   const hwUnder = new THREE.Mesh(
     makeRibbon(
-      hwLeft.map((p) => p.clone().setY(p.y - 1.05)),
-      hwRight.map((p) => p.clone().setY(p.y - 1.05)),
+      hwLeft.map((p) => p.clone().setY(p.y - 1.4)),
+      hwRight.map((p) => p.clone().setY(p.y - 1.4)),
       hwV,
     ),
-    track(new THREE.MeshStandardMaterial({ color: '#2e2a30', roughness: 0.95, side: THREE.DoubleSide })),
+    track(new THREE.MeshStandardMaterial({ color: '#3a3338', roughness: 0.95, side: THREE.DoubleSide })),
   );
   scene.add(hwUnder);
-  // concrete barriers
-  const barrierMat = track(new THREE.MeshStandardMaterial({ color: '#b9aea0', roughness: 0.9, side: THREE.DoubleSide }));
-  const hwBarTopL = hwLeft.map((p) => p.clone().setY(p.y + 1.0));
-  const hwBarTopR = hwRight.map((p) => p.clone().setY(p.y + 1.0));
+  // deck fascia — gives the viaduct real thickness
+  scene.add(new THREE.Mesh(makeRibbon(hwLeft, hwLeft.map((p) => p.clone().setY(p.y - 1.4)), hwV), fasciaMat));
+  scene.add(new THREE.Mesh(makeRibbon(hwRight, hwRight.map((p) => p.clone().setY(p.y - 1.4)), hwV), fasciaMat));
+  // warm under-deck light strip
+  const underMat = track(
+    new THREE.MeshBasicMaterial({ color: '#ffa948', toneMapped: false, transparent: true, opacity: 0.2, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }),
+  );
+  glowMaterials.push({ mat: underMat, day: 0.16, night: 0.62 });
+  const hwLampIdx: number[] = [];
+  for (let i = 4; i < hwPts.length; i += 8) hwLampIdx.push(i);
+
+  // concrete barriers: outer face, inner face and cap
+  const barrierMat = track(new THREE.MeshStandardMaterial({ color: '#e2d6c4', roughness: 0.85, side: THREE.DoubleSide }));
+  const hwBarTopL = hwLeft.map((p) => p.clone().setY(p.y + 1.05));
+  const hwBarTopR = hwRight.map((p) => p.clone().setY(p.y + 1.05));
   scene.add(new THREE.Mesh(makeRibbon(hwLeft, hwBarTopL, hwV), barrierMat));
   scene.add(new THREE.Mesh(makeRibbon(hwRight, hwBarTopR, hwV), barrierMat));
-  // neon edge tubes: pink on the ocean side, cyan on the city side
+  const hwInL = hwLeft.map((p, i) => p.clone().addScaledVector(hwPts[i].right, -0.32));
+  const hwInR = hwRight.map((p, i) => p.clone().addScaledVector(hwPts[i].right, 0.32));
+  scene.add(new THREE.Mesh(makeRibbon(hwInL, hwInL.map((p) => p.clone().setY(p.y + 1.05)), hwV), barrierMat));
+  scene.add(new THREE.Mesh(makeRibbon(hwInR, hwInR.map((p) => p.clone().setY(p.y + 1.05)), hwV), barrierMat));
+  scene.add(new THREE.Mesh(makeRibbon(hwBarTopL, hwInL.map((p) => p.clone().setY(p.y + 1.05)), hwV), barrierMat));
+  scene.add(new THREE.Mesh(makeRibbon(hwBarTopR, hwInR.map((p) => p.clone().setY(p.y + 1.05)), hwV), barrierMat));
+
+  // centre median barrier between the two carriageways
+  const hwMidL = hwPts.map((p) => p.pos.clone().addScaledVector(p.right, 0.34));
+  const hwMidR = hwPts.map((p) => p.pos.clone().addScaledVector(p.right, -0.34));
+  const medianMat = track(new THREE.MeshStandardMaterial({ color: '#d8cbb8', roughness: 0.88, side: THREE.DoubleSide }));
+  scene.add(new THREE.Mesh(makeRibbon(hwMidL, hwMidL.map((p) => p.clone().setY(p.y + 0.82)), hwV), medianMat));
+  scene.add(new THREE.Mesh(makeRibbon(hwMidR, hwMidR.map((p) => p.clone().setY(p.y + 0.82)), hwV), medianMat));
+  scene.add(new THREE.Mesh(makeRibbon(hwMidL.map((p) => p.clone().setY(p.y + 0.82)), hwMidR.map((p) => p.clone().setY(p.y + 0.82)), hwV), medianMat));
+
+  // edge light tubes in the GTA VI sunset colours: tangerine on the ocean side, amber on the city side
   const makeNeonTube = (pts: THREE.Vector3[], color: string, outward: number) => {
-    const a = pts.map((p, i) => p.clone().addScaledVector(hwPts[i].right, outward * 0.07).setY(p.y + 0.98));
-    const b = pts.map((p, i) => p.clone().addScaledVector(hwPts[i].right, outward * 0.07).setY(p.y + 1.16));
+    const a = pts.map((p, i) => p.clone().addScaledVector(hwPts[i].right, outward * 0.34).setY(p.y + 1.0));
+    const b = pts.map((p, i) => p.clone().addScaledVector(hwPts[i].right, outward * 0.34).setY(p.y + 1.16));
     const mat = track(
-      new THREE.MeshBasicMaterial({ color, toneMapped: false, transparent: true, opacity: 0.25, side: THREE.DoubleSide }),
+      new THREE.MeshBasicMaterial({ color, toneMapped: false, transparent: true, opacity: 0.3, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }),
     );
-    glowMaterials.push({ mat, day: 0.22, night: 0.95 });
+    glowMaterials.push({ mat, day: 0.34, night: 0.95 });
     scene.add(new THREE.Mesh(makeRibbon(a, b, hwV), mat));
   };
-  makeNeonTube(hwRight, '#ff4f9a', -1);
-  makeNeonTube(hwLeft, '#38e8ff', 1);
-  // piers and crossbeams
+  makeNeonTube(hwRight, '#ff885f', -1);
+  makeNeonTube(hwLeft, '#ffa948', 1);
+
+  // under-fascia glow ribbons
+  scene.add(new THREE.Mesh(makeRibbon(hwLeft.map((p) => p.clone().setY(p.y - 1.34)), hwLeft.map((p) => p.clone().setY(p.y - 1.44)), hwV), underMat));
+  scene.add(new THREE.Mesh(makeRibbon(hwRight.map((p) => p.clone().setY(p.y - 1.34)), hwRight.map((p) => p.clone().setY(p.y - 1.44)), hwV), underMat));
+
+  // piers, cap beams and round columns
   const pierGeos: THREE.BufferGeometry[] = [];
-  for (let i = 6; i < hwPts.length - 4; i += 6) {
+  for (let i = 5; i < hwPts.length - 4; i += 5) {
     const p = hwPts[i];
-    const colH = Math.max(1, p.pos.y - 1.05);
-    const col = new THREE.BoxGeometry(1.8, colH, 1.8);
+    const colH = Math.max(1, p.pos.y - 1.4);
+    const col = new THREE.BoxGeometry(1.9, colH, 1.9);
     col.translate(p.pos.x, colH / 2, p.pos.z);
     pierGeos.push(col);
-    const beam = new THREE.BoxGeometry(15.4, 1.0, 1.9);
+    const foot = new THREE.BoxGeometry(3.2, 1.0, 3.2);
+    foot.translate(p.pos.x, 0.5, p.pos.z);
+    pierGeos.push(foot);
+    const beam = new THREE.BoxGeometry(18.2, 1.15, 2.2);
     beam.applyMatrix4(new THREE.Matrix4().makeRotationY(Math.atan2(-p.tan.x, -p.tan.z)));
-    beam.translate(p.pos.x, p.pos.y - 1.55, p.pos.z);
+    beam.translate(p.pos.x, p.pos.y - 1.9, p.pos.z);
     pierGeos.push(beam);
   }
   const piers = new THREE.Mesh(
     track(mergeGeometries(pierGeos.map(nonIndexed), false) as THREE.BufferGeometry),
-    track(new THREE.MeshStandardMaterial({ color: '#8f857c', roughness: 0.92 })),
+    track(new THREE.MeshStandardMaterial({ color: '#a99b8c', roughness: 0.92 })),
   );
   pierGeos.forEach((g) => g.dispose());
   piers.castShadow = cfg.shadow > 0;
   piers.receiveShadow = true;
   scene.add(piers);
+
   // highway lamp posts
-  const hwLampIdx: number[] = [];
-  for (let i = 4; i < hwPts.length; i += 10) hwLampIdx.push(i);
   const hwPoleMesh = new THREE.InstancedMesh(poleGeo, darkMetalMat, hwLampIdx.length);
   const hwGlowMesh = new THREE.InstancedMesh(glowGeo, lampMat, hwLampIdx.length);
   hwLampIdx.forEach((idx, k) => {
@@ -1217,6 +1427,38 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
   hwGlowMesh.frustumCulled = false;
   hwPoleMesh.castShadow = cfg.shadow > 0;
   scene.add(hwPoleMesh, hwGlowMesh);
+
+  // overhead gantry sign facing the hero camera
+  let gantryIdx = 0;
+  for (let i = 0; i < hwPts.length; i++) {
+    if (hwPts[i].pos.z <= 14) {
+      gantryIdx = i;
+      break;
+    }
+  }
+  const gp = hwPts[gantryIdx].pos;
+  const gantry = new THREE.Group();
+  gantry.position.set(gp.x, gp.y, gp.z);
+  const gantryMat = track(new THREE.MeshStandardMaterial({ color: '#4a4448', roughness: 0.6, metalness: 0.55 }));
+  [-1, 1].forEach((side) => {
+    const post = new THREE.Mesh(track(new THREE.BoxGeometry(0.34, 8.6, 0.34)), gantryMat);
+    post.position.set(side * (HW_HALF + 0.2), 4.3, 0);
+    gantry.add(post);
+  });
+  const beam = new THREE.Mesh(track(new THREE.BoxGeometry(HW_HALF * 2 + 0.8, 0.42, 0.42)), gantryMat);
+  beam.position.set(0, 8.35, 0);
+  gantry.add(beam);
+  const gantrySignMat = track(
+    new THREE.MeshBasicMaterial({ map: makeSignTexture('VISTA BAY', '#ffa948'), transparent: true, toneMapped: false, side: THREE.DoubleSide, depthWrite: false, opacity: 0.85 }),
+  );
+  const gantrySign = new THREE.Mesh(track(new THREE.PlaneGeometry(9.5, 2.4)), gantrySignMat);
+  gantrySign.position.set(0, 6.9, 0.35);
+  gantry.add(gantrySign);
+  const signBoard = new THREE.Mesh(track(new THREE.BoxGeometry(10.2, 2.9, 0.16)), track(new THREE.MeshStandardMaterial({ color: '#16324a', roughness: 0.7 })));
+  signBoard.position.set(0, 6.9, 0.2);
+  gantry.add(signBoard);
+  gantrySign.position.z = 0.31;
+  scene.add(gantry);
 
   /* ---------------- Cars ---------------- */
   const extrudeProfile = (shape: THREE.Shape, depth: number, bevel: number) =>
@@ -1325,7 +1567,7 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
       side: THREE.DoubleSide,
     }),
   );
-  glowMaterials.push({ mat: trailMat, day: 0, night: 0.55 });
+  glowMaterials.push({ mat: trailMat, day: 0.2, night: 0.72 });
   const poolMat = track(
     new THREE.MeshBasicMaterial({
       map: makeRadialTex(),
@@ -1337,14 +1579,33 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
       toneMapped: false,
     }),
   );
-  glowMaterials.push({ mat: poolMat, day: 0, night: 0.42 });
+  glowMaterials.push({ mat: poolMat, day: 0.24, night: 0.55 });
 
-  const paintColors = ['#ff4f7b', '#f2e6d0', '#2fc7d4', '#1d2a4a', '#ffc65a', '#e0609b', '#3b8f8a'];
-  const glassMat = track(new THREE.MeshStandardMaterial({ color: '#2a3e54', roughness: 0.18, metalness: 0.15 }));
-  const wheelMat = track(new THREE.MeshStandardMaterial({ color: '#161416', roughness: 0.8 }));
-  const headlightMat = track(new THREE.MeshBasicMaterial({ color: '#2a2622', toneMapped: false }));
-  const taillightMat = track(new THREE.MeshBasicMaterial({ color: '#2a1412', toneMapped: false }));
+  const paintColors = ['#f4eadb', '#f76685', '#ff885f', '#ffa948', '#3fd0c9', '#4c5fca', '#813dbb', '#e7e2d8', '#1f2340', '#cc46a0'];
+  const glassMat = track(new THREE.MeshStandardMaterial({ color: '#22364c', roughness: 0.08, metalness: 0.65, envMapIntensity: 1.6 }));
+  const wheelMat = track(new THREE.MeshStandardMaterial({ color: '#121114', roughness: 0.85 }));
+  const headlightMat = track(new THREE.MeshBasicMaterial({ color: '#fff0d0', toneMapped: false }));
+  const taillightMat = track(new THREE.MeshBasicMaterial({ color: '#ff3b4e', toneMapped: false }));
+  const roofSignMat = track(new THREE.MeshBasicMaterial({ color: '#ffd27a', toneMapped: false }));
+  const paintMats = new Map<string, THREE.MeshPhysicalMaterial>();
+  const getPaintMat = (paint: string) => {
+    const found = paintMats.get(paint);
+    if (found) return found;
+    const mat = track(
+      new THREE.MeshPhysicalMaterial({
+        color: paint,
+        roughness: 0.32,
+        metalness: 0.35,
+        clearcoat: 0.8,
+        clearcoatRoughness: 0.16,
+        envMapIntensity: 1.15,
+      }),
+    );
+    paintMats.set(paint, mat);
+    return mat;
+  };
 
+  type CarStyle = 'sedan' | 'sport' | 'van' | 'taxi';
   interface CarRig {
     group: THREE.Group;
     wheels: THREE.Mesh[];
@@ -1356,23 +1617,36 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
     laneOffset: number;
     spin: number;
   }
-  const createCar = (paint: string) => {
+  const createCar = (paint: string, style: CarStyle) => {
     const group = new THREE.Group();
-    const paintMat = track(
-      new THREE.MeshStandardMaterial({ color: paint, roughness: 0.3, metalness: 0.2 }),
-    );
+    group.scale.setScalar(1.08);
+    const chassis = new THREE.Group();
+    const paintMat = getPaintMat(paint);
     const body = new THREE.Mesh(carBodyGeo, paintMat);
     body.castShadow = cfg.shadow > 0;
     const glass = new THREE.Mesh(carGlassGeo, glassMat);
     const lights = new THREE.Mesh(carLightsGeo, headlightMat);
     const tails = new THREE.Mesh(carTailGeo, taillightMat);
-    group.add(body, glass, lights, tails);
+    chassis.add(body, glass, lights, tails);
+    if (style === 'sport') {
+      chassis.scale.set(1.05, 0.84, 1.03);
+    } else if (style === 'van') {
+      chassis.scale.set(1.06, 1.3, 1.14);
+      const cargo = new THREE.Mesh(track(new THREE.BoxGeometry(1.5, 0.34, 2.2)), paintMat);
+      cargo.position.set(0, 1.5, 0.1);
+      chassis.add(cargo);
+    } else if (style === 'taxi') {
+      const sign = new THREE.Mesh(track(new THREE.BoxGeometry(0.56, 0.2, 0.24)), roofSignMat);
+      sign.position.set(0, 1.52, 0.15);
+      chassis.add(sign);
+    }
+    group.add(chassis);
     const wheels: THREE.Mesh[] = [];
     ([
-      [-0.88, -1.42],
-      [0.88, -1.42],
-      [-0.88, 1.42],
-      [0.88, 1.42],
+      [-0.9, -1.42],
+      [0.9, -1.42],
+      [-0.9, 1.42],
+      [0.9, 1.42],
     ] as Array<[number, number]>).forEach(([wx, wz]) => {
       const w = new THREE.Mesh(wheelGeo, wheelMat);
       w.position.set(wx, 0.37, wz);
@@ -1389,51 +1663,60 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
   };
 
   const cars: CarRig[] = [];
+  const styles: CarStyle[] = ['sedan', 'sport', 'taxi', 'van', 'sedan', 'sport'];
   const laneDefs = [
-    { x: -5.4, dir: 1 },
-    { x: -1.9, dir: 1 },
-    { x: 1.9, dir: -1 },
-    { x: 5.4, dir: -1 },
+    { x: -5.4, dir: 1, speed: 15 },
+    { x: -1.9, dir: 1, speed: 18 },
+    { x: 1.9, dir: -1, speed: 17 },
+    { x: 5.4, dir: -1, speed: 14 },
   ];
-  for (let i = 0; i < cfg.cars; i++) {
-    const lane = laneDefs[i % laneDefs.length];
-    const { group, wheels } = createCar(paintColors[i % paintColors.length]);
-    scene.add(group);
-    cars.push({
-      group,
-      wheels,
-      speed: 12 + rng() * 5,
-      offset: rng() * 350,
-      kind: 'street',
-      laneX: lane.x,
-      dir: lane.dir,
-      laneOffset: 0,
-      spin: rng() * 6,
-    });
-  }
+  const perLane = Math.max(1, Math.round(cfg.cars / laneDefs.length));
+  laneDefs.forEach((lane, l) => {
+    for (let k = 0; k < perLane; k++) {
+      if (cars.length >= cfg.cars) break;
+      const idx = l * perLane + k;
+      const { group, wheels } = createCar(paintColors[idx % paintColors.length], styles[idx % styles.length]);
+      scene.add(group);
+      cars.push({
+        group,
+        wheels,
+        speed: lane.speed * (0.9 + rng() * 0.2),
+        offset: ((k + 0.15 + rng() * 0.7) / perLane) * 350,
+        kind: 'street',
+        laneX: lane.x,
+        dir: lane.dir,
+        laneOffset: 0,
+        spin: rng() * 6,
+      });
+    }
+  });
   // right-hand traffic on the elevated highway: offsets are lateral to the curve
   const hwLaneDefs = [
-    { o: 4.8, dir: 1 },
-    { o: 1.7, dir: 1 },
-    { o: -1.7, dir: -1 },
-    { o: -4.8, dir: -1 },
+    { o: 5.0, dir: 1, speed: 34 },
+    { o: 1.75, dir: 1, speed: 29 },
+    { o: -1.75, dir: -1, speed: 30 },
+    { o: -5.0, dir: -1, speed: 25 },
   ];
-  for (let i = 0; i < cfg.hwCars; i++) {
-    const lane = hwLaneDefs[i % hwLaneDefs.length];
-    const { group, wheels } = createCar(paintColors[(i + 2) % paintColors.length]);
-    scene.add(group);
-    cars.push({
-      group,
-      wheels,
-      speed: 22 + rng() * 8,
-      offset: rng(),
-      kind: 'highway',
-      laneX: 0,
-      dir: lane.dir,
-      laneOffset: lane.o,
-      spin: rng() * 6,
-    });
-  }
+  const perLaneHw = Math.max(1, Math.round(cfg.hwCars / hwLaneDefs.length));
+  hwLaneDefs.forEach((lane, l) => {
+    for (let k = 0; k < perLaneHw; k++) {
+      if (cars.length >= cfg.cars + cfg.hwCars) break;
+      const idx = l * perLaneHw + k;
+      const { group, wheels } = createCar(paintColors[(idx + 2) % paintColors.length], styles[(idx + 1) % styles.length]);
+      scene.add(group);
+      cars.push({
+        group,
+        wheels,
+        speed: lane.speed * (0.92 + rng() * 0.16),
+        offset: (k + 0.1 + rng() * 0.55) / perLaneHw,
+        kind: 'highway',
+        laneX: 0,
+        dir: lane.dir,
+        laneOffset: lane.o,
+        spin: rng() * 6,
+      });
+    }
+  });
 
   const hwPos = new THREE.Vector3();
   const hwTan = new THREE.Vector3();
@@ -1444,7 +1727,7 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
         const span = 350;
         const travel = mod(c.offset + t * c.speed, span);
         const z = c.dir === -1 ? 112 - travel : -238 + travel;
-        c.group.position.set(c.laneX, 0, z);
+        c.group.position.set(c.laneX, 0.02, z);
         c.group.rotation.set(0, c.dir === 1 ? Math.PI : 0, 0);
       } else {
         const u = mod(c.offset + (c.dir * t * c.speed) / hwLength, 1);
@@ -1484,6 +1767,10 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
   scene.add(sunTarget);
   sun.target = sunTarget;
   scene.add(sun);
+  // cool fill from the opposite side keeps shadows rich instead of flat black
+  const fill = new THREE.DirectionalLight(0x7f9dff, 0.4);
+  fill.position.set(-130, 70, 90);
+  scene.add(fill);
 
   /* ---------------- State ---------------- */
   const tmpA = new THREE.Color();
@@ -1595,8 +1882,13 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
     sun.position.copy(sunDir).multiplyScalar(190).add(sunTarget.position);
     renderer.toneMappingExposure = mixN('exposure');
 
+    // sky-based reflections for glass, paint and water
+    const bucket = Math.min(PALETTES.length - 1, Math.round(clamp01(mood) * (PALETTES.length - 1)));
+    const env = getEnv(bucket);
+    if (scene.environment !== env) scene.environment = env;
+
     // emissive lights come on as the sun goes down
-    const on = smoothstep(0.15, 0.7, night);
+    const on = 0.24 + 0.76 * smoothstep(0.1, 0.7, night);
     litMaterials.forEach(({ mat, max }) => {
       mat.emissiveIntensity = on * max;
     });
@@ -1609,16 +1901,10 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
     glowMaterials.forEach(({ mat, day, night: n }) => {
       mat.opacity = day + (n - day) * on;
     });
-    // street lamps
-    if (on > 0.02) {
-      lampMat.color.setRGB(1.0 * on, 0.83 * on, 0.58 * on);
-      headlightMat.color.setRGB(0.95 * on + 0.08, 0.9 * on + 0.07, 0.8 * on + 0.06);
-      taillightMat.color.setRGB(0.9 * on + 0.08, 0.12 * on + 0.03, 0.08 * on + 0.03);
-    } else {
-      lampMat.color.setRGB(0.17, 0.15, 0.13);
-      headlightMat.color.setRGB(0.16, 0.15, 0.13);
-      taillightMat.color.setRGB(0.16, 0.08, 0.07);
-    }
+    // street lamps and vehicle lights: warm and visible from golden hour onward
+    lampMat.color.setRGB(0.4 * on + 0.25, 0.32 * on + 0.2, 0.2 * on + 0.14);
+    headlightMat.color.setRGB(1.0, 0.93, 0.8);
+    taillightMat.color.setRGB(1.0, 0.22, 0.28);
   };
 
   /* ---------------- Frame ---------------- */
@@ -1685,6 +1971,11 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
     sky.position.copy(camera.position);
 
     updateCars(time, dt);
+    for (const b of boats) {
+      const z = mod(b.z0 + time * b.speed, 440) - 200;
+      b.group.position.set(b.x + Math.sin(time * 0.12 + b.phase) * 2.2, -0.28 + Math.sin(time * 0.9 + b.phase) * 0.07, z);
+      b.group.rotation.z = Math.sin(time * 0.7 + b.phase) * 0.035;
+    }
 
     renderer.render(scene, camera);
 

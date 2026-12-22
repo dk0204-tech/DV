@@ -46,16 +46,13 @@ export function ProfilePanel({ open, user, onClose, onSignOut, onResetDemo, onWi
         )}
       >
         <div className="flex items-center justify-between border-b border-cream/10 px-6 py-5">
-          <div>
-            <div className="t-mono text-peach/90">PROFILE</div>
-            <div className="t-display mt-1 text-2xl text-cream">YOUR ACCOUNT</div>
-          </div>
+          <div className="t-display text-2xl text-cream">YOUR ACCOUNT</div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close profile"
             data-cursor="CLOSE"
-            className="grid h-9 w-9 place-items-center rounded-full border border-cream/25 text-cream/85 transition-colors hover:border-coral hover:text-coral"
+            className="grid h-9 w-9 place-items-center rounded-full border border-cream/25 text-cream/85 transition-colors hover:border-amber hover:text-amber"
           >
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
               <path d="M1.5 1.5l9 9M10.5 1.5l-9 9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -67,7 +64,10 @@ export function ProfilePanel({ open, user, onClose, onSignOut, onResetDemo, onWi
           {user ? (
             <>
               <div className="flex items-center gap-4">
-                <div className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-gradient-to-b from-sunset to-magenta font-display text-xl text-cream">
+                <div
+                  className="grid h-16 w-16 shrink-0 place-items-center rounded-full font-wordmark text-xl text-[#fff7ea]"
+                  style={{ background: 'linear-gradient(180deg, #4c5fca 0%, #813dbb 30%, #cc46a0 55%, #f76685 75%, #ffa948 100%)' }}
+                >
                   {initials(user.name)}
                 </div>
                 <div className="min-w-0">
@@ -119,7 +119,7 @@ export function ProfilePanel({ open, user, onClose, onSignOut, onResetDemo, onWi
                             data-cursor="OPEN"
                           >
                             <div className="truncate font-condensed text-sm font-medium uppercase tracking-[0.16em] text-cream">{m.shortName}</div>
-                            <div className="t-mono-sm text-cream/45">{m.code} · {m.locationLabel.toUpperCase()}</div>
+                            <div className="t-mono-sm text-cream/45">{m.locationLabel.toUpperCase()}</div>
                           </button>
                           <button
                             type="button"
@@ -148,9 +148,7 @@ export function ProfilePanel({ open, user, onClose, onSignOut, onResetDemo, onWi
           ) : (
             <>
               <div className="flex items-center gap-4">
-                <div className="grid h-16 w-16 shrink-0 place-items-center rounded-full border border-dashed border-cream/30 font-display text-xl text-cream/50">
-                  ?
-                </div>
+                <div className="grid h-16 w-16 shrink-0 place-items-center rounded-full border border-dashed border-cream/30 font-display text-xl text-cream/50">?</div>
                 <div>
                   <div className="font-display text-2xl leading-tight text-cream">GUEST</div>
                   <div className="font-mono text-[11px] tracking-wide text-cream/60">Not signed in · browsing as guest</div>
@@ -166,10 +164,7 @@ export function ProfilePanel({ open, user, onClose, onSignOut, onResetDemo, onWi
           )}
 
           <div className="mt-8 border-t border-cream/10 pt-5">
-            <div className="flex items-center justify-between gap-4">
-              <Logo />
-              <span className="t-mono-sm text-cream/40">VISTA BAY · EVENT MAP</span>
-            </div>
+            <Logo />
             <p className="t-mono-sm mt-3 leading-relaxed text-cream/40">{SITE.demoNotice}</p>
             {user && (
               <button

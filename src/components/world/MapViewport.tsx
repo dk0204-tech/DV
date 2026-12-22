@@ -14,7 +14,6 @@ export interface MapHandle {
 interface MapViewportProps {
   selectedId: MissionId | null;
   onSelect: (id: MissionId | null) => void;
-  labelsOn: boolean;
   panelOpen: boolean;
 }
 
@@ -38,10 +37,10 @@ const DISTRICTS = [
 
 /**
  * Interactive aerial map: pan, zoom, focus camera with GSAP, animated markers,
- * target lock, route line, live coordinates and compass.
+ * target lock and route line.
  */
 export const MapViewport = forwardRef<MapHandle, MapViewportProps>(function MapViewport(
-  { selectedId, onSelect, labelsOn, panelOpen },
+  { selectedId, onSelect, panelOpen },
   ref,
 ) {
   const vpRef = useRef<HTMLDivElement>(null);
@@ -85,7 +84,7 @@ export const MapViewport = forwardRef<MapHandle, MapViewportProps>(function MapV
 
   const apply = useCallback(() => {
     const c = cam.current;
-      if (worldRef.current) {
+    if (worldRef.current) {
       worldRef.current.style.transform = `translate3d(${c.tx.toFixed(2)}px, ${c.ty.toFixed(2)}px, 0) scale(${c.zoom.toFixed(4)})`;
     }
   }, []);
@@ -124,7 +123,7 @@ export const MapViewport = forwardRef<MapHandle, MapViewportProps>(function MapV
       const g = geoRef.current;
       const desktop = g.vw >= 1024;
       const z = desktop ? 1.85 : Math.min(2.1, Math.max(1.55, g.vw / 380));
-      const ax = desktop ? Math.max(150, (g.vw - 470) / 2) : g.vw * 0.5;
+      const ax = desktop ? Math.max(150, (g.vw - 490) / 2) : g.vw * 0.5;
       const ay = desktop ? g.vh * 0.47 : g.vh * 0.27;
       const wx = (m.map.x / 100 - 0.5) * g.w;
       const wy = (m.map.y / 100 - 0.5) * g.h;
@@ -271,7 +270,7 @@ export const MapViewport = forwardRef<MapHandle, MapViewportProps>(function MapV
   return (
     <div
       ref={vpRef}
-      className={cn('absolute inset-0 overflow-hidden bg-[#0d1220]', dragging ? 'cursor-grabbing' : 'cursor-grab')}
+      className={cn('absolute inset-0 overflow-hidden bg-[#0c0d1b]', dragging ? 'cursor-grabbing' : 'cursor-grab')}
       style={{ touchAction: 'none' }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -294,64 +293,60 @@ export const MapViewport = forwardRef<MapHandle, MapViewportProps>(function MapV
           marginTop: -geo.h / 2,
         }}
       >
-          <img
-            src={SITE.map.image}
-            alt="Aerial view of Vista Bay — a coastal city with a marina, downtown towers, coral island and pastel districts"
-            className="map-img pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
-            draggable={false}
-          />
-          {/* warm sunlight + cool shade grade */}
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#ffb584]/20 via-transparent to-[#1a1030]/35 mix-blend-soft-light" />
-          {/* drifting cloud shadows */}
-          <div
-            className="pointer-events-none absolute inset-0 opacity-30 mix-blend-multiply"
-            style={{
-              background:
-                'radial-gradient(ellipse 28% 18% at 30% 40%, rgba(10,8,24,0.55), transparent 70%), radial-gradient(ellipse 22% 16% at 72% 62%, rgba(10,8,24,0.5), transparent 70%)',
-            }}
-          />
+        <img
+          src={SITE.map.image}
+          alt="Aerial view of Vista Bay — a coastal city with a marina, downtown towers, coral island and pastel districts"
+          className="map-img pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
+          draggable={false}
+        />
+        {/* warm sunlight + cool shade grade */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#ffa948]/20 via-transparent to-[#1d002e]/40 mix-blend-soft-light" />
+        {/* drifting cloud shadows */}
+        <div
+          className="pointer-events-none absolute inset-0 opacity-30 mix-blend-multiply"
+          style={{
+            background:
+              'radial-gradient(ellipse 28% 18% at 30% 40%, rgba(10,8,24,0.55), transparent 70%), radial-gradient(ellipse 22% 16% at 72% 62%, rgba(10,8,24,0.5), transparent 70%)',
+          }}
+        />
 
-          <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            {route && (
-              <>
-                <polyline
-                  points={route.points}
-                  fill="none"
-                  stroke={route.accent}
-                  strokeOpacity="0.9"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeDasharray="5 5"
-                  vectorEffect="non-scaling-stroke"
-                  className="route-line"
-                />
-                <circle cx={HOME.x} cy={HOME.y} r="1" fill="#f3e7d3" stroke="#f3e7d3" strokeOpacity="0.5" vectorEffect="non-scaling-stroke" />
-              </>
-            )}
-          </svg>
+        <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          {route && (
+            <>
+              <polyline
+                points={route.points}
+                fill="none"
+                stroke={route.accent}
+                strokeOpacity="0.9"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeDasharray="5 5"
+                vectorEffect="non-scaling-stroke"
+                className="route-line"
+              />
+              <circle cx={HOME.x} cy={HOME.y} r="1" fill="#f4eadb" stroke="#f4eadb" strokeOpacity="0.5" vectorEffect="non-scaling-stroke" />
+            </>
+          )}
+        </svg>
 
-          {/* district typography */}
-          <div className={cn('pointer-events-none absolute inset-0 transition-opacity duration-500', labelsOn ? 'opacity-100' : 'opacity-0')}>
-            <span className="t-display absolute left-[26%] top-[9%] -translate-x-1/2 text-[clamp(1.3rem,3vw,3rem)] tracking-[0.18em] text-cream/25">VISTA BAY</span>
-            {DISTRICTS.map((d) => (
-              <span
-                key={d.label}
-                className="t-mono-sm absolute -translate-x-1/2 whitespace-nowrap text-cream/80 drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]"
-                style={{ left: `${d.x}%`, top: `${d.y}%` }}
-              >
-                {d.label}
-              </span>
-            ))}
-            <span className="t-mono-sm absolute left-[54%] top-[86.5%] -translate-x-1/2 whitespace-nowrap text-peach/90 drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]">
-              ▲ HOME BASE
+        {/* district typography */}
+        <div className="pointer-events-none absolute inset-0">
+          {DISTRICTS.map((d) => (
+            <span
+              key={d.label}
+              className="t-mono-sm absolute -translate-x-1/2 whitespace-nowrap text-cream/75 drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]"
+              style={{ left: `${d.x}%`, top: `${d.y}%` }}
+            >
+              {d.label}
             </span>
-          </div>
-
-          {/* destination markers */}
-          {MISSIONS.map((m) => (
-            <Marker key={m.id} mission={m} selected={selectedId === m.id} onSelect={onSelect} />
           ))}
+        </div>
+
+        {/* destination markers */}
+        {MISSIONS.map((m) => (
+          <Marker key={m.id} mission={m} selected={selectedId === m.id} onSelect={onSelect} />
+        ))}
       </div>
 
       {/* ---------------- vignette ---------------- */}
@@ -360,7 +355,7 @@ export const MapViewport = forwardRef<MapHandle, MapViewportProps>(function MapV
       {/* ---------------- zoom controls ---------------- */}
       <div
         className={cn(
-          'absolute right-4 top-[70px] z-20 flex flex-col gap-px overflow-hidden rounded-md border border-cream/15 bg-ink/70 backdrop-blur-md transition-[right] duration-700 ease-cinema sm:right-6',
+          'absolute right-4 top-[72px] z-20 flex flex-col gap-px overflow-hidden rounded-sm border border-cream/15 bg-ink/70 backdrop-blur-md transition-[right] duration-700 ease-cinema sm:right-6',
           panelOpen && 'md:right-[476px]',
         )}
         data-hud
@@ -376,22 +371,11 @@ export const MapViewport = forwardRef<MapHandle, MapViewportProps>(function MapV
             onClick={b.fn}
             aria-label={b.aria}
             data-cursor={b.aria.toUpperCase()}
-            className="grid h-10 w-10 place-items-center font-mono text-base text-cream/85 transition-colors hover:bg-coral hover:text-ink"
+            className="grid h-10 w-10 place-items-center font-mono text-base text-cream/85 transition-colors hover:bg-amber hover:text-ink"
           >
             {b.label}
           </button>
         ))}
-      </div>
-
-      {/* ---------------- interaction hint ---------------- */}
-      <div
-        className={cn(
-          'pointer-events-none absolute bottom-6 left-1/2 z-20 hidden -translate-x-1/2 transition-all duration-500 md:block',
-          panelOpen ? 'opacity-0' : 'opacity-100',
-        )}
-        data-hud
-      >
-        <span className="t-mono-sm text-cream/55">DRAG TO PAN · DOUBLE-CLICK TO ZOOM · PICK A DESTINATION</span>
       </div>
 
       <style>{`
@@ -447,8 +431,8 @@ function Marker({
         )}
         style={{
           borderColor: mission.accent,
-          color: selected ? '#140812' : mission.accent,
-          background: selected ? mission.accent : 'rgba(12,8,14,0.9)',
+          color: selected ? '#0c0d1b' : mission.accent,
+          background: selected ? mission.accent : 'rgba(12,13,27,0.92)',
           boxShadow: selected ? `0 0 0 4px ${mission.accent}33` : '0 3px 12px rgba(0,0,0,0.55)',
         }}
       >

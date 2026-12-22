@@ -3,14 +3,18 @@
 @tailwind utilities;
 
 :root {
-  --cream: #f3e9dc;
-  --burgundy: #2a1030;
-  --coral: #ff6a55;
-  --ink: #07080d;
-  --navy: #0a1024;
-  --magenta: #ff3d8b;
-  --purple: #5b2a86;
-  --sunset: #ff8a3d;
+  /* Official GTA VI sunset gradient stops */
+  --ink: #0c0d1b;
+  --navy: #1f1f38;
+  --dusk: #4c5fca;
+  --orchid: #813dbb;
+  --flamingo: #cc46a0;
+  --coral: #f76685;
+  --tangerine: #ff885f;
+  --amber: #ffa948;
+  --cream: #f4eadb;
+  --outline: #1d002e;
+  --sunset: linear-gradient(180deg, #4c5fca 0%, #813dbb 22%, #cc46a0 44%, #f76685 62%, #ff885f 80%, #ffa948 100%);
   color-scheme: dark;
 }
 
@@ -35,11 +39,11 @@
     overflow-x: hidden;
   }
   ::selection {
-    background: #ff6a55;
-    color: #1a0a10;
+    background: #f76685;
+    color: #1d0f2b;
   }
   :focus-visible {
-    outline: 2px solid #ffb488;
+    outline: 2px solid #ffa948;
     outline-offset: 3px;
   }
   button,
@@ -50,7 +54,7 @@
   }
   input:-webkit-autofill,
   input:-webkit-autofill:focus {
-    -webkit-text-fill-color: #2a0a16;
+    -webkit-text-fill-color: #f4eadb;
     transition: background-color 9999s ease-out 0s;
   }
   html.has-cursor,
@@ -61,49 +65,58 @@
 
 @layer components {
   /* ---------- Typography primitives ---------- */
-  /* GTA-style heavy wordmark face: thick, compact, rounded display letters. */
+  /* Heavy poster display face, close to the GTA Pricedown lettering. */
   .t-display {
     font-family: 'Passion One', Impact, sans-serif;
     font-weight: 700;
-    line-height: 0.82;
+    line-height: 0.84;
     letter-spacing: 0.012em;
     text-transform: uppercase;
   }
-  /* Main DATA VISTA wordmark: heavy cream letters with a dark outline and offset shadow. */
+  /* Cream wordmark letters with a deep violet outline and offset shadow. */
   .t-wordmark {
     font-family: 'Passion One', Impact, sans-serif;
     font-weight: 900;
     line-height: 0.76;
     letter-spacing: 0.008em;
     text-transform: uppercase;
-    color: var(--cream);
-    -webkit-text-stroke: 0.045em #1a0912;
+    color: #fff7ea;
+    -webkit-text-stroke: 0.048em #2a0d3f;
     paint-order: stroke fill;
     text-shadow:
-      0.035em 0.05em 0 #1a0912,
-      0.07em 0.09em 0 rgba(16, 5, 12, 0.75),
-      0 0.16em 0.5em rgba(10, 4, 12, 0.55);
+      0.04em 0.05em 0 #813dbb,
+      0.072em 0.088em 0 #1d002e,
+      0 0.18em 0.55em rgba(10, 4, 12, 0.55);
   }
-  /* Oversized graphic numeral / monogram: sunset gradient with cream outline and dark offset. */
+  /* Giant sunset numeral / monogram: the six-stop GTA VI gradient with a cream keyline. */
   .t-numeral {
     font-family: 'Passion One', Impact, sans-serif;
     font-weight: 900;
     line-height: 0.78;
     letter-spacing: 0.01em;
     text-transform: uppercase;
-    background: linear-gradient(180deg, #ffe27a 0%, #ffb04a 24%, #ff5f7e 54%, #d93d9a 78%, #6f3bb0 100%);
+    background: var(--sunset);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    -webkit-text-stroke: 0.035em #fff1df;
+    -webkit-text-stroke: 0.045em #fff3e2;
     paint-order: stroke fill;
     filter:
-      drop-shadow(0.035em 0.045em 0 #1a0912)
-      drop-shadow(0.07em 0.09em 0 rgba(12, 4, 12, 0.6))
-      drop-shadow(0 0 0.35em rgba(255, 95, 126, 0.3));
-    padding-right: 0.08em;
+      drop-shadow(0.022em 0 0 #3a1a6b)
+      drop-shadow(-0.022em 0 0 #3a1a6b)
+      drop-shadow(0 0.022em 0 #3a1a6b)
+      drop-shadow(0 -0.022em 0 #3a1a6b)
+      drop-shadow(0.055em 0.07em 0 #1d002e)
+      drop-shadow(0 0.16em 0.5em rgba(10, 4, 12, 0.5));
+    padding-right: 0.06em;
   }
-  /* Clean readable body copy */
+  /* Gradient text in the same sunset ramp (no keyline). */
+  .t-grad {
+    background: linear-gradient(92deg, #4c5fca 0%, #813dbb 24%, #cc46a0 48%, #f76685 68%, #ff885f 84%, #ffa948 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
   .t-body {
     font-family: 'Inter Variable', Inter, system-ui, sans-serif;
     font-weight: 400;
@@ -111,11 +124,10 @@
     line-height: 1.65;
     letter-spacing: 0.005em;
   }
-  /* Small uppercase section marker */
   .t-eyebrow {
     font-family: 'Oswald Variable', Oswald, sans-serif;
     font-weight: 500;
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     letter-spacing: 0.3em;
     text-transform: uppercase;
   }
@@ -142,7 +154,7 @@
   .t-mono-sm {
     font-family: 'IBM Plex Mono', ui-monospace, monospace;
     font-size: 0.6rem;
-    letter-spacing: 0.24em;
+    letter-spacing: 0.22em;
     text-transform: uppercase;
     line-height: 1.5;
   }
@@ -158,30 +170,14 @@
     display: block;
     will-change: transform;
   }
-  .char {
-    display: inline-block;
-    will-change: transform, opacity;
-    transform-origin: 50% 100%;
-  }
-  .word {
-    display: inline-block;
-    overflow: hidden;
-    vertical-align: top;
-    padding-bottom: 0.1em;
-    margin-bottom: -0.1em;
-  }
-  .word > span {
-    display: inline-block;
-    will-change: transform;
-  }
 
-  /* ---------- Film grain overlay (DOM) ---------- */
+  /* ---------- Film grain overlay ---------- */
   .grain::after {
     content: '';
     position: absolute;
     inset: -60%;
     pointer-events: none;
-    opacity: 0.09;
+    opacity: 0.07;
     mix-blend-mode: overlay;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     animation: grain-shift 0.9s steps(4) infinite;
@@ -194,55 +190,29 @@
     100% { transform: translate(1%, 3%); }
   }
 
-  /* ---------- HUD bits ---------- */
-  .hud-corner {
-    position: relative;
-  }
-  .hud-corner::before,
-  .hud-corner::after {
-    content: '';
-    position: absolute;
-    width: 10px;
-    height: 10px;
-    border-color: currentColor;
-    border-style: solid;
-    opacity: 0.7;
-  }
-  .hud-corner::before {
-    top: 0;
-    left: 0;
-    border-width: 1px 0 0 1px;
-  }
-  .hud-corner::after {
-    bottom: 0;
-    right: 0;
-    border-width: 0 1px 1px 0;
-  }
+  /* ---------- Panels and controls ---------- */
   .hud-panel {
-    background: linear-gradient(180deg, rgba(12, 16, 32, 0.9), rgba(7, 9, 18, 0.94));
-    border: 1px solid rgba(243, 233, 220, 0.12);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-  }
-  .hud-rule {
-    height: 1px;
-    background: linear-gradient(90deg, rgba(243, 231, 211, 0.32), rgba(243, 231, 211, 0.04));
+    background: linear-gradient(180deg, rgba(23, 24, 52, 0.92), rgba(12, 13, 27, 0.96));
+    border: 1px solid rgba(244, 234, 219, 0.12);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
   }
   .btn-primary {
     position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 0.75rem;
-    padding: 1rem 1.8rem;
-    background: linear-gradient(180deg, #ff8a3d 0%, #ff3d6e 100%);
-    color: #16060d;
+    gap: 0.7rem;
+    padding: 1rem 1.7rem;
+    background: linear-gradient(100deg, #ffa948 0%, #ff885f 45%, #f76685 100%);
+    color: #1d0f2b;
     font-family: 'Oswald Variable', Oswald, sans-serif;
     font-weight: 600;
-    letter-spacing: 0.18em;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
     font-size: 0.8rem;
-    border: 1px solid rgba(255, 236, 214, 0.4);
-    transition: filter 0.3s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
+    border: 1px solid rgba(255, 243, 226, 0.5);
+    border-radius: 2px;
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease, filter 0.3s ease;
     overflow: hidden;
     isolation: isolate;
   }
@@ -251,7 +221,7 @@
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: #f3e9dc;
+    background: linear-gradient(100deg, #fff3e2 0%, #ffd9a0 100%);
     transform: translateY(101%);
     transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
   }
@@ -259,8 +229,8 @@
     transform: translateY(0);
   }
   .btn-primary:hover {
-    color: #200a16;
-    box-shadow: 0 12px 30px -16px rgba(255, 61, 110, 0.55);
+    color: #1d0f2b;
+    box-shadow: 0 14px 34px -18px rgba(247, 102, 133, 0.7);
   }
   .btn-primary:disabled {
     opacity: 0.55;
@@ -270,60 +240,58 @@
     display: inline-flex;
     align-items: center;
     gap: 0.6rem;
-    padding: 0.85rem 1.35rem;
-    border: 1px solid rgba(243, 233, 220, 0.3);
-    color: #f3e9dc;
+    padding: 0.85rem 1.3rem;
+    border: 1px solid rgba(244, 234, 219, 0.32);
+    color: #f4eadb;
     font-family: 'Oswald Variable', Oswald, sans-serif;
     font-weight: 500;
-    letter-spacing: 0.18em;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
     font-size: 0.74rem;
+    border-radius: 2px;
     transition: border-color 0.3s ease, background 0.3s ease, color 0.3s ease;
   }
   .btn-ghost:hover {
-    border-color: rgba(243, 233, 220, 0.75);
-    background: rgba(243, 233, 220, 0.08);
-    color: #ffffff;
+    border-color: rgba(255, 169, 72, 0.85);
+    background: rgba(255, 169, 72, 0.1);
+    color: #fff7ea;
   }
 
-  /* ---------- Auth (cream terminal) ---------- */
+  /* ---------- Form fields ---------- */
   .field-input {
     width: 100%;
     background: transparent;
     border: 0;
-    border-bottom: 1px solid rgba(30, 16, 44, 0.28);
+    border-bottom: 1px solid rgba(244, 234, 219, 0.24);
     padding: 0.7rem 0 0.6rem;
     font-family: 'Inter Variable', Inter, system-ui, sans-serif;
     font-weight: 400;
     font-size: 0.98rem;
     letter-spacing: 0.005em;
-    color: #1c0f26;
+    color: #f4eadb;
     border-radius: 0;
     transition: border-color 0.25s ease, background 0.25s ease;
   }
   .field-input::placeholder {
-    color: rgba(67, 16, 31, 0.38);
+    color: rgba(244, 234, 219, 0.32);
   }
   .field-input:focus {
     outline: none;
-    border-bottom-color: #e32d6e;
-    background: linear-gradient(180deg, transparent, rgba(255, 61, 110, 0.06));
+    border-bottom-color: #ffa948;
+    background: linear-gradient(180deg, transparent, rgba(255, 169, 72, 0.07));
   }
   .field-input[aria-invalid='true'] {
-    border-bottom-color: #b3261e;
+    border-bottom-color: #f76685;
   }
   .field-label {
     font-family: 'IBM Plex Mono', monospace;
     font-size: 0.6rem;
-    letter-spacing: 0.24em;
+    letter-spacing: 0.22em;
     text-transform: uppercase;
-    color: rgba(67, 16, 31, 0.66);
-  }
-  .aisle-strip {
-    background: repeating-linear-gradient(90deg, rgba(243, 231, 211, 0.5) 0 2px, transparent 2px 10px);
+    color: rgba(244, 234, 219, 0.55);
   }
 
-  /* ---------- Scrollbar ---------- */
+  /* ---------- Scrollbars ---------- */
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
@@ -334,7 +302,7 @@
     width: 5px;
   }
   .thin-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(243, 231, 211, 0.22);
+    background: rgba(244, 234, 219, 0.22);
   }
 }
 

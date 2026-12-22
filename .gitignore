@@ -1,6 +1,25 @@
-﻿node_modules/
+# dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# build output
 dist/
-.vercel/
+dist-ssr/
+build/
+*.tsbuildinfo
+
+# local environment
 .env
 .env.*
 !.env.example
+
+# tooling
+.vercel/
+.freebuff/
+.vite/
+showcase/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

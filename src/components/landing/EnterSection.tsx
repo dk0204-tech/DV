@@ -14,7 +14,7 @@ interface EnterSectionProps {
   onBackToTop: () => void;
 }
 
-/** SCENE 05 — ENTER THE WORLD. */
+/** Final call to action. */
 export function EnterSection({ onEnter, onBackToTop }: EnterSectionProps) {
   const rootRef = useRef<HTMLElement>(null);
 
@@ -49,22 +49,16 @@ export function EnterSection({ onEnter, onBackToTop }: EnterSectionProps) {
     <section
       id="enter"
       ref={rootRef}
-      className="relative flex min-h-[135svh] flex-col justify-between overflow-hidden bg-gradient-to-b from-ink/75 via-ink/30 to-ink/95"
-      aria-label="Scene 07 — Enter the World"
+      className="relative flex min-h-[135svh] flex-col justify-between overflow-hidden bg-gradient-to-b from-ink/75 via-ink/25 to-ink/95"
+      aria-label="Enter the World"
     >
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(255,106,85,0.12),transparent_60%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(247,102,133,0.16),transparent_62%)]" />
 
       <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-5 pb-10 pt-32 text-center">
-        <div className="flex items-center gap-3">
-          <span className="h-px w-8 bg-coral" />
-          <span className="t-mono text-peach">SCENE 07 — ENTER THE WORLD</span>
-          <span className="h-px w-8 bg-coral" />
-        </div>
-
         <h2 className="t-wordmark mt-7 text-[clamp(2.75rem,9.5vw,9.5rem)] text-cream">
           {SITE.finalLines.map((line, i) => (
             <span key={line} className="block overflow-hidden pb-[0.05em]">
-              <span className={`enter-line block ${i === 2 ? 'text-coral' : ''}`}>{line}</span>
+              <span className={`enter-line block ${i === 2 ? 't-grad' : ''}`}>{line}</span>
             </span>
           ))}
         </h2>
@@ -78,7 +72,6 @@ export function EnterSection({ onEnter, onBackToTop }: EnterSectionProps) {
               </svg>
             </button>
           </Magnetic>
-          <p className="t-mono-sm text-cream/50">ACCESS TERMINAL → WORLD GRID · DEMO BUILD</p>
         </div>
       </div>
 
@@ -90,8 +83,8 @@ export function EnterSection({ onEnter, onBackToTop }: EnterSectionProps) {
         <p className="t-mono-sm max-w-md text-cream/40 md:text-center">{SITE.demoNotice}</p>
         <div className="flex flex-wrap items-center gap-5">
           <SoundToggle />
-          <Link to="/access" className="t-mono-sm text-cream/70 underline decoration-cream/25 underline-offset-4 hover:text-cream" data-cursor="LOGIN">
-            ACCESS PORTAL
+          <Link to="/access" className="t-mono-sm text-cream/70 underline decoration-cream/25 underline-offset-4 hover:text-cream" data-cursor="SIGN IN">
+            SIGN IN
           </Link>
           <button type="button" onClick={onBackToTop} className="t-mono-sm text-cream/70 hover:text-cream" data-cursor="TOP">
             BACK TO TOP ↑

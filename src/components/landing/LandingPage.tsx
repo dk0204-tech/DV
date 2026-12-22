@@ -7,7 +7,6 @@ import { createCityWorld, type CityWorld } from '../../engine/cityWorld';
 import { useEnvironment } from '../../hooks/useEnvironment';
 import { useSound } from '../../context/SoundContext';
 import { useAuth } from '../../context/AuthContext';
-import { SITE, type ActId } from '../../data/site';
 import { MISSIONS, getMission, type MissionId } from '../../data/events';
 import { CinematicBackdrop } from './CinematicBackdrop';
 import { HeroOverlay } from './HeroOverlay';
@@ -40,13 +39,11 @@ export default function LandingPage() {
   const phaseRef = useRef<Phase>(phase);
   phaseRef.current = phase;
 
-  const [activeAct, setActiveAct] = useState('hero');
   const [selectedDest, setSelectedDest] = useState<MissionId | null>(null);
   const [engineFailed, setEngineFailed] = useState(false);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasHostRef = useRef<HTMLDivElement>(null);
-  const railFillRef = useRef<HTMLDivElement>(null);
   const wipeRef = useRef<HTMLDivElement>(null);
   const lenisRef = useRef<Lenis | null>(null);
   const worldRef = useRef<CityWorld | null>(null);
@@ -150,17 +147,15 @@ export default function LandingPage() {
       tl.set('.hero-line', { yPercent: 118, rotate: 3 })
         .set('.hero-dv', { opacity: 0, scale: 0.6, rotate: -18 })
         .set('.hero-kicker', { opacity: 0, x: -28 })
-        .set(['.hero-sub', '.hero-invite', '.hero-cta', '.hero-scroll'], { opacity: 0 })
+        .set(['.hero-invite', '.hero-cta'], { opacity: 0 })
         .set('.hero-rule', { scaleX: 0 })
         .fromTo('.world-canvas', { opacity: 0 }, { opacity: 1, duration: 1.6, ease: 'power2.out' }, 0)
         .to('.hero-line', { yPercent: 0, rotate: 0, duration: 1.25, stagger: 0.12, ease: 'expo.out' }, 0.45)
         .to('.hero-dv', { opacity: 1, scale: 1, rotate: -4, duration: 1.1, ease: 'back.out(1.6)' }, 0.75)
         .to('.hero-kicker', { opacity: 1, x: 0, duration: 0.8, ease: 'power3.out' }, 1.05)
         .to('.hero-rule', { scaleX: 1, duration: 1.2, ease: 'power2.inOut' }, 1.35)
-        .fromTo('.hero-sub', { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.85 }, 1.45)
-        .fromTo('.hero-invite', { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.85 }, 1.68)
-        .fromTo('.hero-cta', { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.85 }, 1.9)
-        .to('.hero-scroll', { opacity: 1, duration: 0.8 }, 2.15);
+        .fromTo('.hero-invite', { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.85 }, 1.55)
+        .fromTo('.hero-cta', { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.85 }, 1.8);
     }, rootRef);
     return () => ctx.revert();
   }, [phase]);
@@ -175,7 +170,7 @@ export default function LandingPage() {
   }, [phase]);
 
   /* ------------------------------------------------------------------ */
-  /*  Scroll -> 3D camera, active scene rail                             */
+  /*  Scroll -> 3D camera                                                */
   /* ------------------------------------------------------------------ */
   useLayoutEffect(() => {
     const ctx = gsap.context(() => {
@@ -188,32 +183,6 @@ export default function LandingPage() {
         onUpdate: (self) => {
           worldRef.current?.setScroll(self.progress);
         },
-      });
-
-      // progress rail
-      ScrollTrigger.create({
-        trigger: '#stage-track',
-        start: 'top bottom',
-        end: 'bottom bottom',
-        onUpdate: (self) => {
-          if (railFillRef.current) {
-            railFillRef.current.style.transform = `scaleY(${Math.min(1, Math.max(0.08, self.progress * 0.75 + 0.12))})`;
-          }
-        },
-      });
-
-      // active scene for the HUD rail
-      SITE.acts.forEach((act) => {
-        const el = document.getElementById(act.id);
-        if (!el) return;
-        ScrollTrigger.create({
-          trigger: el,
-          start: 'top 60%',
-          end: 'bottom 40%',
-          onToggle: (self) => {
-            if (self.isActive) setActiveAct(act.id);
-          },
-        });
       });
 
       // hero drifts away as the journey begins
@@ -273,7 +242,7 @@ export default function LandingPage() {
   }, [play, scrollToId]);
 
   const handleNavigate = useCallback(
-    (id: ActId) => {
+    (id: 'missions' | 'city') => {
       play('click');
       scrollToId(id);
     },
@@ -360,15 +329,10 @@ export default function LandingPage() {
               onClick={() => handleDestination(m.id)}
               aria-label={`Explore ${m.shortName} at ${m.locationLabel}`}
               data-cursor={m.shortName.toUpperCase()}
-              className="group pointer-events-none fixed left-0 top-0 flex items-center gap-2 rounded-full border bg-ink/75 px-3 py-1.5 font-condensed text-[11px] font-medium uppercase tracking-[0.16em] text-cream backdrop-blur-md transition-[border-color,background-color] duration-300 hover:bg-ink/90"
+              className="group pointer-events-none fixed left-0 top-0 flex items-center gap-2 rounded-full border bg-ink/80 px-3 py-1.5 font-condensed text-[11px] font-medium uppercase tracking-[0.16em] text-cream backdrop-blur-md transition-[border-color,background-color] duration-300 hover:bg-ink/95"
               style={{ opacity: 0, borderColor: `${m.accent}99`, willChange: 'transform, opacity', transition: 'opacity .35s ease, border-color .3s ease' }}
             >
-              <span
-                className="grid h-5 w-5 shrink-0 place-items-center rounded-full font-mono text-[9px] font-semibold text-ink"
-                style={{ background: m.accent }}
-              >
-                {m.number}
-              </span>
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: m.accent }} aria-hidden="true" />
               <span className="whitespace-nowrap">{m.shortName}</span>
             </button>
           ))}
@@ -379,7 +343,7 @@ export default function LandingPage() {
       <aside
         aria-label="Destination information"
         aria-hidden={!selectedMission}
-        className={`hud-panel fixed z-40 flex flex-col overflow-hidden transition-transform duration-700 ease-cinema inset-x-0 bottom-0 max-h-[72svh] rounded-t-xl border-t border-cream/12 lg:inset-x-auto lg:bottom-auto lg:right-6 lg:top-24 lg:h-auto lg:max-h-[calc(100svh-140px)] lg:w-[390px] lg:rounded-none lg:border lg:border-cream/12 ${
+        className={`hud-panel fixed z-40 flex flex-col overflow-hidden transition-transform duration-700 ease-cinema inset-x-0 bottom-0 max-h-[76svh] rounded-t-xl border-t border-cream/12 lg:inset-x-auto lg:bottom-auto lg:right-6 lg:top-24 lg:h-auto lg:max-h-[calc(100svh-140px)] lg:w-[390px] lg:rounded-sm lg:border lg:border-cream/12 ${
           selectedMission ? 'translate-y-0 lg:translate-x-0' : 'translate-y-[105%] lg:translate-x-[calc(100%+2rem)] lg:translate-y-0'
         }`}
       >
@@ -387,17 +351,13 @@ export default function LandingPage() {
           <div className="thin-scrollbar overflow-y-auto overscroll-contain">
             <div className="relative h-[26svh] shrink-0 overflow-hidden lg:h-[168px]">
               <img src={selectedMission.image} alt={`${selectedMission.locationLabel} — ${selectedMission.name}`} className="absolute inset-0 h-full w-full object-cover" />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0a0f1e] via-[#0a0f1e]/25 to-transparent" />
-              <div className="absolute left-5 top-4 flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full" style={{ background: selectedMission.accent }} />
-                <span className="t-mono-sm text-cream/85">DESTINATION {selectedMission.number} / 04</span>
-              </div>
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#15162e] via-[#15162e]/25 to-transparent" />
               <button
                 type="button"
                 onClick={handleCloseDestination}
                 aria-label="Close destination panel"
                 data-cursor="BACK"
-                className="absolute right-4 top-3.5 grid h-9 w-9 place-items-center rounded-full border border-cream/25 bg-ink/60 text-cream/85 backdrop-blur-md transition-colors hover:border-coral hover:text-coral"
+                className="absolute right-4 top-3.5 grid h-9 w-9 place-items-center rounded-full border border-cream/25 bg-ink/60 text-cream/85 backdrop-blur-md transition-colors hover:border-amber hover:text-amber"
               >
                 <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
                   <path d="M1.5 1.5l9 9M10.5 1.5l-9 9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -443,14 +403,14 @@ export default function LandingPage() {
                 </button>
               </div>
               <p className="t-mono-sm mt-3 text-center text-cream/40">
-                {user ? 'DEMO REGISTRATION · NOTHING IS SENT TO A SERVER' : 'GUEST VIEW · SIGN IN TO MARK THIS DESTINATION'}
+                {user ? 'DEMO REGISTRATION · SAVED IN THIS BROWSER' : 'GUEST VIEW · SIGN IN TO SAVE THIS EVENT'}
               </p>
             </div>
           </div>
         )}
       </aside>
 
-      <LandingHud visible={!concealed} activeAct={activeAct} onNavigate={handleNavigate} railFillRef={railFillRef} />
+      <LandingHud visible={!concealed} onNavigate={handleNavigate} />
 
       {/* ---------- Scroll content ---------- */}
       <main className="relative z-20">
@@ -471,11 +431,11 @@ export default function LandingPage() {
       {/* ---------- Stage transition wipe ---------- */}
       <div
         ref={wipeRef}
-        className="fixed inset-0 z-[90] hidden items-center justify-center bg-gradient-to-br from-[#0a1024] via-[#3a1550] to-[#b32458]"
+        className="fixed inset-0 z-[90] hidden items-center justify-center bg-gradient-to-br from-[#0c0d1b] via-[#4c5fca] to-[#f76685]"
         aria-hidden="true"
       >
         <div className="overflow-hidden px-4 text-center">
-          <div className="wipe-mark font-display text-[clamp(2.4rem,9vw,7rem)] leading-none tracking-[0.12em] text-cream">DATAVISTA</div>
+          <div className="wipe-mark t-wordmark text-[clamp(2.4rem,9vw,7rem)] leading-none tracking-[0.06em] text-cream">DATAVISTA</div>
         </div>
       </div>
     </div>

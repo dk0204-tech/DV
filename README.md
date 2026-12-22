@@ -686,6 +686,6 @@ Technology acknowledgements:
 - Lenis
 - Fontsource for Passion One, Oswald, Inter, and IBM Plex Mono
 
-Visual direction is inspired by the official Grand Theft Auto VI promotional aesthetic: deep charcoal surfaces, warm sunset tones, coral and gold accents, editorial typography, and cinematic composition. DATAVISTA is an independent project and is not affiliated with Rockstar Games.
+Visual direction follows the official Grand Theft Auto VI key-art language: a deep navy ground, the six-stop sunset ramp (Dusk, Orchid, Flamingo, Coral, Tangerine, Amber), cream poster lettering with violet outlines, a sunset-gradient monogram, and cinematic coastal lighting. DATAVISTA is an independent project and is not affiliated with Rockstar Games.
 
 > YOUR CITY. YOUR MISSION. YOUR DATAVISTA

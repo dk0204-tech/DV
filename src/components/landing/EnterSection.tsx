@@ -19,30 +19,34 @@ export function EnterSection({ onEnter, onBackToTop }: EnterSectionProps) {
   const rootRef = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        '.enter-line',
-        { yPercent: 118, rotate: 2 },
-        {
-          yPercent: 0,
-          rotate: 0,
-          ease: 'power2.out',
-          stagger: 0.1,
-          scrollTrigger: { trigger: rootRef.current as Element, start: 'top 72%', end: 'center 52%', scrub: 0.6 },
-        },
-      );
-      gsap.fromTo(
-        '.enter-cta',
-        { opacity: 0, y: 28 },
-        {
-          opacity: 1,
-          y: 0,
-          ease: 'power2.out',
-          scrollTrigger: { trigger: rootRef.current as Element, start: 'top 45%', end: 'center 60%', scrub: 0.6 },
-        },
-      );
-    }, rootRef);
-    return () => ctx.revert();
+    const mm = gsap.matchMedia();
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const ctx = gsap.context(() => {
+        gsap.fromTo(
+          '.enter-line',
+          { yPercent: 118, rotate: 2 },
+          {
+            yPercent: 0,
+            rotate: 0,
+            ease: 'power2.out',
+            stagger: 0.1,
+            scrollTrigger: { trigger: rootRef.current as Element, start: 'top 72%', end: 'center 52%', scrub: 0.6 },
+          },
+        );
+        gsap.fromTo(
+          '.enter-cta',
+          { opacity: 0, y: 28 },
+          {
+            opacity: 1,
+            y: 0,
+            ease: 'power2.out',
+            scrollTrigger: { trigger: rootRef.current as Element, start: 'top 45%', end: 'center 60%', scrub: 0.6 },
+          },
+        );
+      }, rootRef);
+      return () => ctx.revert();
+    });
+    return () => mm.revert();
   }, []);
 
   return (
@@ -66,7 +70,7 @@ export function EnterSection({ onEnter, onBackToTop }: EnterSectionProps) {
         <div className="enter-cta mt-10 flex flex-col items-center gap-5">
           <Magnetic>
             <button type="button" onClick={onEnter} className="btn-primary" data-cursor="ENTER">
-              ENTER DATA VISTA
+              ENTER DATAVISTA
               <svg width="15" height="12" viewBox="0 0 15 12" fill="none" aria-hidden="true">
                 <path d="M1 6h12M9 1.5 13.5 6 9 10.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
               </svg>

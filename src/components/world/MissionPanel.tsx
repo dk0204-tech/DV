@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SAMPLE_DATA_NOTICE, type Mission } from '../../data/events';
 import { cn } from '../../lib/utils';
-import { ShaderImage } from '../ui/ShaderImage';
+import { RevealImage } from '../ui/RevealImage';
 import { Magnetic } from '../ui/Magnetic';
 
 interface MissionPanelProps {
@@ -16,6 +16,7 @@ interface MissionPanelProps {
 /** Closed state is kept mounted for smooth slide transitions. */
 export function MissionPanel({ mission, accepted, isGuest, onClose, onExplore, onRegister }: MissionPanelProps) {
   const [shown, setShown] = useState<Mission | null>(mission);
+  const panelRef = useRef<HTMLElement>(null);
 
   // Keep showing the last mission while the panel slides out.
   useEffect(() => {
@@ -25,8 +26,14 @@ export function MissionPanel({ mission, accepted, isGuest, onClose, onExplore, o
   const m = mission ?? shown;
   const open = !!mission;
 
+  // A closed off-screen panel must not keep keyboard-focusable controls.
+  useEffect(() => {
+    if (panelRef.current) panelRef.current.inert = !open;
+  }, [open]);
+
   return (
     <aside
+      ref={panelRef}
       aria-label="Mission briefing"
       aria-hidden={!open}
       className={cn(
@@ -40,13 +47,12 @@ export function MissionPanel({ mission, accepted, isGuest, onClose, onExplore, o
         <>
           {/* ---------- header image ---------- */}
           <div className="relative h-[30svh] shrink-0 overflow-hidden lg:h-[236px]">
-            <ShaderImage
+            <RevealImage
               key={m.id}
               src={m.image}
               alt={`${m.locationLabel} — ${m.name}`}
               className="absolute inset-0 h-full w-full"
-              reveal
-              intensity={1.1}
+              eager
             />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#15162e] via-[#15162e]/30 to-transparent" />
             <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-ink/70 to-transparent" />

@@ -20,32 +20,36 @@ function MaskWords({ text, className, wordClass }: { text: string; className?: s
 /**
  * Scenes 02–05: scroll-controlled typography over the real-time city.
  * Only the headline and one short line per scene — no scene numbers or HUD chrome.
+ * With reduced motion the text sits still and fully visible; nothing is hidden.
  */
 export function ActsOverlay() {
   const rootRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
-    const ctx = gsap.context(() => {
-      const scene = (id: string, selectors: { lines: string; copy: string; extra?: string }) => {
-        const tl = gsap.timeline({
-          defaults: { ease: 'power3.out' },
-          scrollTrigger: { trigger: id, start: 'top top', end: 'bottom bottom', scrub: 0.7 },
-        });
-        tl.fromTo(selectors.lines, { yPercent: 116 }, { yPercent: 0, duration: 0.24, stagger: 0.05 }, 0.06);
-        tl.fromTo(selectors.copy, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.14 }, 0.22);
-        if (selectors.extra) {
-          tl.fromTo(selectors.extra, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.12, stagger: 0.035 }, 0.3);
-        }
-        tl.to(`${id} .scene-inner`, { opacity: 0, yPercent: -7, duration: 0.14, ease: 'power1.in' }, 0.86);
-      };
+    const mm = gsap.matchMedia();
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const ctx = gsap.context(() => {
+        const scene = (id: string, selectors: { lines: string; copy: string; extra?: string }) => {
+          const tl = gsap.timeline({
+            defaults: { ease: 'power3.out' },
+            scrollTrigger: { trigger: id, start: 'top top', end: 'bottom bottom', scrub: 0.7 },
+          });
+          tl.fromTo(selectors.lines, { yPercent: 116 }, { yPercent: 0, duration: 0.24, stagger: 0.05 }, 0.06);
+          tl.fromTo(selectors.copy, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.14 }, 0.22);
+          if (selectors.extra) {
+            tl.fromTo(selectors.extra, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.12, stagger: 0.035 }, 0.3);
+          }
+          tl.to(`${id} .scene-inner`, { opacity: 0, yPercent: -7, duration: 0.14, ease: 'power1.in' }, 0.86);
+        };
 
-      scene('#coast', { lines: '.coast-word', copy: '.coast-copy' });
-      scene('#city', { lines: '.city-line', copy: '.city-copy' });
-      scene('#night', { lines: '.night-line', copy: '.night-copy' });
-      scene('#data', { lines: '.data-line', copy: '.data-copy', extra: '.data-cat' });
-    }, rootRef);
-
-    return () => ctx.revert();
+        scene('#coast', { lines: '.coast-word', copy: '.coast-copy' });
+        scene('#city', { lines: '.city-line', copy: '.city-copy' });
+        scene('#night', { lines: '.night-line', copy: '.night-copy' });
+        scene('#data', { lines: '.data-line', copy: '.data-copy', extra: '.data-cat' });
+      }, rootRef);
+      return () => ctx.revert();
+    });
+    return () => mm.revert();
   }, []);
 
   return (
@@ -103,7 +107,7 @@ export function ActsOverlay() {
               </h2>
               <div className="mt-5 h-px w-full max-w-xl bg-gradient-to-r from-amber/70 to-transparent" />
               <p className="night-copy t-body mt-5 max-w-lg text-cream/85 md:text-[1.05rem]">
-                Neon wakes up and the coast changes its tune. Late talks, builds and ideas under the city lights.
+                The city lights come on and the coast changes its tune. Late talks, builds and ideas after dark.
               </p>
             </div>
           </div>
@@ -125,7 +129,7 @@ export function ActsOverlay() {
             </h2>
 
             <p className="data-copy t-body mt-6 max-w-xl text-cream/85 md:text-[1.05rem]">
-              Data Vista is the event platform of The Data Analytics Club. Four destinations, one shared purpose: turn
+              DATAVISTA is the event experience of The Data Analytics Club. Four destinations, one shared purpose: turn
               curiosity into skill.
             </p>
 

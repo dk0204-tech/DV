@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '../../lib/utils';
 import { Logo } from '../ui/Logo';
@@ -10,8 +11,17 @@ interface LandingHudProps {
 
 /** Quiet top navigation: brand, three clear links, sound and sign-in. */
 export function LandingHud({ visible, onNavigate }: LandingHudProps) {
+  const headerRef = useRef<HTMLElement>(null);
+
+  // While hidden (intro or off-screen), the header must not take keyboard focus.
+  useEffect(() => {
+    if (headerRef.current) headerRef.current.inert = !visible;
+  }, [visible]);
+
   return (
     <header
+      ref={headerRef}
+      aria-hidden={!visible}
       className={cn(
         'pointer-events-none fixed inset-x-0 top-0 z-40 transition-opacity duration-700',
         visible ? 'opacity-100' : 'opacity-0',

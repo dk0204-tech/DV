@@ -23,7 +23,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/dk0204-tech/datavista">Repository</a> &nbsp;·&nbsp;
+  <a href="https://github.com/dk0204-tech/DV">Repository</a> &nbsp;·&nbsp;
   <a href="#getting-started">Getting Started</a> &nbsp;·&nbsp;
   <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
   <a href="#deployment">Deployment</a>
@@ -137,7 +137,7 @@ The user journey is designed as a sequence of scenes. Each scene has a distinct 
 
 The visitor arrives at the landing page. The page opens with a large stacked DATAVISTA wordmark, a separate DV monogram, and a call to enter. Behind the text, a real-time Three.js coastal city renders. On devices without WebGL, or when reduced motion is requested, the application uses a cinematic image sequence instead.
 
-The visitor can begin the journey, open the world map, or scroll through the scene rail.
+The visitor can begin the journey, open the world map, or scroll through the cinematic scenes.
 
 ### Stage 02 — Identity
 
@@ -150,7 +150,7 @@ A demo account is available for quick exploration:
 
 ### Stage 03 — Enter the World
 
-After sign-in or guest entry, the visitor moves to `/world`. The world page is an interactive aerial map of Vista Bay. It includes pan, zoom, focus, animated destination markers, a route line, live coordinates, and a compass.
+After sign-in or guest entry, the visitor moves to `/world`. The world page is an interactive aerial map of Vista Bay. It includes drag panning, wheel zoom, pinch-to-zoom on touch screens, arrow-key panning, destination markers with always-visible labels, a route line, and a smooth focus camera.
 
 ### Stage 04 — Explore
 
@@ -172,7 +172,7 @@ The visitor can save an event to a demo profile, withdraw it, open a full destin
     <td width="50%" valign="top">
       <h3>Cinematic Environment</h3>
       <p>
-        A real-time Three.js coastal city with water, sky, palms, buildings, elevated roads, traffic, street lamps, and neon signage.
+        A real-time Three.js coastal city with water, sky, palms, buildings, an elevated highway, moving traffic, street lamps, and skyline lighting.
       </p>
       <ul>
         <li>Scroll-driven camera path with six keyframes.</li>
@@ -180,7 +180,7 @@ The visitor can save an event to a demo profile, withdraw it, open a full destin
         <li>Horizontal mission grid on large screens.</li>
         <li>Lenis smooth scrolling when motion is allowed.</li>
         <li>Cinematic image fallback without WebGL.</li>
-        <li>Custom GLSL shader image reveal and hover distortion.</li>
+        <li>Lightweight CSS image reveal and hover push-in (no extra WebGL contexts).</li>
         <li>Custom cursor on fine-pointer devices.</li>
       </ul>
     </td>
@@ -195,12 +195,12 @@ The visitor can save an event to a demo profile, withdraw it, open a full destin
         The world page turns the event grid into a navigable map. Visitors can pan, zoom, focus, and inspect each destination.
       </p>
       <ul>
-        <li>Drag, zoom, double-click zoom, reset, and focus.</li>
-        <li>Animated destination markers.</li>
-        <li>Target lock and route line.</li>
-        <li>Live coordinates and compass.</li>
+        <li>Drag panning, wheel zoom, double-click zoom, pinch zoom, and keyboard pan and zoom.</li>
+        <li>Animated destination markers with always-visible labels.</li>
+        <li>Route line and selection brackets.</li>
         <li>Responsive camera framing.</li>
         <li>Reduced-motion and touch-aware behavior.</li>
+        <li>Focus handling for the briefing, destination preview, and account panels.</li>
       </ul>
     </td>
     <td width="50%" valign="top">
@@ -430,7 +430,7 @@ Repository images are stored under `public/assets/`:
 ### Clone the repository
 
 ```bash
-git clone https://github.com/dk0204-tech/datavista.git
+git clone https://github.com/dk0204-tech/DV.git
 cd datavista
 ```
 
@@ -531,12 +531,16 @@ The project includes several genuine engineering controls:
 - Quality tiers are selected from hardware concurrency, device memory, touch input, and small viewport size.
 - The render loop pauses while the document is hidden and resets warmup and frame statistics.
 - Adaptive quality reduces the pixel ratio in up to two steps when average frame time exceeds 36 milliseconds over a 2.4 second window.
+- Only one WebGL renderer is created for the 3D city. Event artwork uses plain images with a CSS reveal, so the page does not open extra WebGL contexts for photographs.
+- Rendering pauses while the pinned desktop events section covers the 3D city.
+- Palette, light, and material uniforms update only when the time of day changes.
 - Animation and geometry resources are disposed when the landing page unmounts.
 - The WebGL context is explicitly lost during disposal.
 - Lenis smooth scrolling is only enabled without reduced motion.
 - CSS reduced-motion rules disable animations and transitions.
 - The custom cursor only appears on fine-pointer devices.
-- Shader image effects fall back to a plain image when WebGL or motion is unavailable.
+- Reduced-motion preferences disable the intro, scroll reveals, the 3D world, the pin on the events section, and map camera animation; content stays visible and usable.
+- Closed panels are made inert so off-screen controls cannot take keyboard focus.
 - The map uses ResizeObserver to track viewport changes.
 - Vite splits Three.js, GSAP, and React into separate chunks.
 
@@ -586,8 +590,7 @@ Known limitations:
       <h3>Near-term</h3>
       <ul>
         <li>Replace sample event data with verified dates, venues, eligibility, and intake.</li>
-        <li>Improve keyboard navigation and focus management in the map and modal.</li>
-        <li>Add clearer empty states and error states for the demo profile.</li>
+        <li>Add automated checks for the map, forms, and route navigation.</li>
         <li>Document component APIs for contributors.</li>
       </ul>
     </td>
@@ -671,7 +674,7 @@ Password: `datavista26`
 **DATAVISTA**  
 The Data Analytics Club, MIT Manipal
 
-Repository: https://github.com/dk0204-tech/datavista
+Repository: https://github.com/dk0204-tech/DV
 
 Maintainer of record: DK (`puneethram0204@gmail.com`)
 

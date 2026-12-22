@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useSound } from '../context/SoundContext';
 import { DEMO_ACCOUNT, validateRegister, validateSignIn, type FieldErrors, type RegisterInput } from '../services/authService';
 import { checkPassword, cn, EMAIL_RE } from '../lib/utils';
+import { usePrefersReducedMotion } from '../hooks/useEnvironment';
 import { Logo } from '../components/ui/Logo';
 import { SoundToggle } from '../components/ui/SoundToggle';
 import { Magnetic } from '../components/ui/Magnetic';
@@ -50,6 +51,7 @@ export default function AccessPage() {
   const [params] = useSearchParams();
   const { user, ready, demo, signIn, signUp, requestReset } = useAuth();
   const { play } = useSound();
+  const reducedMotion = usePrefersReducedMotion();
 
   const dest = useMemo(() => {
     const next = params.get('next');
@@ -89,15 +91,15 @@ export default function AccessPage() {
 
   const panelRef = useRef<HTMLDivElement>(null);
 
-  // Entrance animation for the terminal (skipped when the page only redirects a signed-in visitor)
+  // Entrance animation for the terminal. Skipped for reduced motion and when the page only redirects.
   useEffect(() => {
-    if (!panelRef.current) return;
+    if (!panelRef.current || reducedMotion) return;
     const ctx = gsap.context(() => {
       gsap.fromTo('.access-card', { y: 46, opacity: 0 }, { y: 0, opacity: 1, duration: 1.1, ease: 'power3.out', delay: 0.1 });
       gsap.fromTo('.access-side > *', { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, stagger: 0.09, ease: 'power3.out', delay: 0.35 });
     }, panelRef);
     return () => ctx.revert();
-  }, []);
+  }, [reducedMotion]);
 
   // Already signed in (and not showing the success state) -> go straight on.
   if (ready && user && !success) {
@@ -298,10 +300,7 @@ export default function AccessPage() {
             <div className="flex items-center justify-between border-b border-cream/10 px-6 py-4 md:px-10">
               <div className="t-mono text-cream/75">DATAVISTA · ACCOUNT</div>
               <div className="t-mono-sm flex items-center gap-2 text-cream/50">
-                <span className="relative flex h-1.5 w-1.5">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber opacity-60" />
-                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-amber" />
-                </span>
+                <span className="h-1.5 w-1.5 rounded-full bg-amber" aria-hidden="true" />
                 DEMO MODE
               </div>
             </div>
@@ -510,7 +509,7 @@ export default function AccessPage() {
                             value={regPassword}
                             onChange={(e) => setRegPassword(e.target.value)}
                             aria-invalid={!!errors.password}
-                            aria-describedby="reg-password-rules"
+                            aria-describedby={errors.password ? 'reg-password-rules reg-password-err' : 'reg-password-rules'}
                             disabled={busy}
                           />
                         </div>
@@ -530,6 +529,7 @@ export default function AccessPage() {
                             value={confirmPassword}
                             onChange={(e) => setConfirmPassword(e.target.value)}
                             aria-invalid={!!errors.confirmPassword}
+                            aria-describedby={errors.confirmPassword ? 'reg-confirm-err' : undefined}
                             disabled={busy}
                           />
                         </div>

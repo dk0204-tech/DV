@@ -1,8 +1,10 @@
+import { useCallback, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { MISSIONS } from '../../data/events';
 import { SITE } from '../../data/site';
 import type { DemoSession } from '../../services/authService';
 import { cn } from '../../lib/utils';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { Logo } from '../ui/Logo';
 
 interface ProfilePanelProps {
@@ -24,6 +26,16 @@ const initials = (name: string) =>
     .join('') || 'DV';
 
 export function ProfilePanel({ open, user, onClose, onSignOut, onResetDemo, onWithdraw, onOpenMission }: ProfilePanelProps) {
+  const panelRef = useRef<HTMLElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const handleClose = useCallback(() => onClose(), [onClose]);
+  useFocusTrap(open, panelRef, closeRef, handleClose);
+
+  // A closed off-screen panel must not keep keyboard-focusable controls.
+  useEffect(() => {
+    if (panelRef.current) panelRef.current.inert = !open;
+  }, [open]);
+
   return (
     <>
       {/* backdrop */}
@@ -31,13 +43,16 @@ export function ProfilePanel({ open, user, onClose, onSignOut, onResetDemo, onWi
         type="button"
         aria-label="Close profile panel"
         onClick={onClose}
+        tabIndex={-1}
         className={cn(
           'fixed inset-0 z-40 bg-ink/50 backdrop-blur-[2px] transition-opacity duration-500',
           open ? 'opacity-100' : 'pointer-events-none opacity-0',
         )}
-        tabIndex={open ? 0 : -1}
       />
       <aside
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
         aria-label="Account panel"
         aria-hidden={!open}
         className={cn(
@@ -48,6 +63,7 @@ export function ProfilePanel({ open, user, onClose, onSignOut, onResetDemo, onWi
         <div className="flex items-center justify-between border-b border-cream/10 px-6 py-5">
           <div className="t-display text-2xl text-cream">YOUR ACCOUNT</div>
           <button
+            ref={closeRef}
             type="button"
             onClick={onClose}
             aria-label="Close profile"
@@ -71,7 +87,7 @@ export function ProfilePanel({ open, user, onClose, onSignOut, onResetDemo, onWi
                   {initials(user.name)}
                 </div>
                 <div className="min-w-0">
-                  <div className="truncate font-display text-2xl leading-tight text-cream">{user.name}</div>
+                  <div className="t-display truncate text-2xl leading-tight text-cream">{user.name}</div>
                   <div className="truncate font-mono text-[11px] tracking-wide text-cream/60">{user.email}</div>
                   <div className="mt-1.5 inline-flex items-center gap-1.5 border border-amber/50 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.2em] text-amber">
                     <span className="h-1 w-1 rounded-full bg-amber" /> DEMO SESSION
@@ -150,7 +166,7 @@ export function ProfilePanel({ open, user, onClose, onSignOut, onResetDemo, onWi
               <div className="flex items-center gap-4">
                 <div className="grid h-16 w-16 shrink-0 place-items-center rounded-full border border-dashed border-cream/30 font-display text-xl text-cream/50">?</div>
                 <div>
-                  <div className="font-display text-2xl leading-tight text-cream">GUEST</div>
+                  <div className="t-display text-2xl leading-tight text-cream">GUEST</div>
                   <div className="font-mono text-[11px] tracking-wide text-cream/60">Not signed in · browsing as guest</div>
                 </div>
               </div>

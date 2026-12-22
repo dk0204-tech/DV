@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { useCallback, useRef } from 'react';
 import type { Mission } from '../../data/events';
-import { ShaderImage } from '../ui/ShaderImage';
+import { RevealImage } from '../ui/RevealImage';
 import { Magnetic } from '../ui/Magnetic';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 
 interface ExploreModalProps {
   mission: Mission | null;
@@ -12,34 +13,34 @@ interface ExploreModalProps {
 
 /** Full-screen destination preview opened from the briefing's VIEW DESTINATION action. */
 export function ExploreModal({ mission, accepted, onClose, onRegister }: ExploreModalProps) {
-  useEffect(() => {
-    if (!mission) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [mission, onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  const handleClose = useCallback(() => onClose(), [onClose]);
+  useFocusTrap(!!mission, dialogRef, closeRef, handleClose);
 
   if (!mission) return null;
   const m = mission;
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 md:p-8" role="dialog" aria-modal="true" aria-label={`${m.name} destination preview`}>
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 md:p-8" role="dialog" aria-modal="true" aria-labelledby="explore-title">
       <button
         type="button"
         aria-label="Close destination preview"
         onClick={onClose}
+        tabIndex={-1}
         className="absolute inset-0 bg-ink/85 backdrop-blur-md"
         style={{ animation: 'fade-in .4s ease both' }}
       />
 
       <div
-        className="relative z-10 flex max-h-[94svh] w-full max-w-5xl flex-col overflow-hidden rounded-sm border border-cream/12 bg-[#12132a] shadow-[0_60px_140px_-40px_rgba(0,0,0,0.9)]"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="relative z-10 flex max-h-[94svh] w-full max-w-5xl flex-col overflow-hidden rounded-sm border border-cream/12 bg-[#12132a] shadow-[0_60px_140px_-40px_rgba(0,0,0,0.9)] focus:outline-none"
         style={{ animation: 'explore-in .65s cubic-bezier(0.16,1,0.3,1) both' }}
       >
         <div className="relative aspect-[16/10] max-h-[56svh] w-full shrink-0 overflow-hidden md:aspect-[16/8]">
-          <ShaderImage key={m.id} src={m.image} alt={`${m.locationLabel} — ${m.name}`} className="absolute inset-0 h-full w-full" reveal intensity={1.25} />
+          <RevealImage key={m.id} src={m.image} alt={`${m.locationLabel} — ${m.name}`} className="absolute inset-0 h-full w-full" />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#12132a] via-[#12132a]/25 to-[#12132a]/40" />
 
           <span className="t-numeral pointer-events-none absolute left-5 top-3 text-[clamp(3rem,8vw,5.5rem)] md:left-8" aria-hidden="true">
@@ -47,6 +48,7 @@ export function ExploreModal({ mission, accepted, onClose, onRegister }: Explore
           </span>
 
           <button
+            ref={closeRef}
             type="button"
             onClick={onClose}
             aria-label="Close destination preview"
@@ -63,7 +65,9 @@ export function ExploreModal({ mission, accepted, onClose, onRegister }: Explore
               <div className="t-mono-sm" style={{ color: m.accent }}>
                 {m.category.toUpperCase()} · {m.district}
               </div>
-              <h2 className="t-display mt-1 text-[clamp(2.4rem,7vw,5.4rem)] leading-[0.86] text-cream drop-cap-shadow">{m.name}</h2>
+              <h2 id="explore-title" className="t-display mt-1 text-[clamp(2.4rem,7vw,5.4rem)] leading-[0.86] text-cream drop-cap-shadow">
+                {m.name}
+              </h2>
               <p className="t-tagline mt-1.5 text-base text-peach md:text-lg">{m.tagline}</p>
             </div>
           </div>

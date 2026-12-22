@@ -141,7 +141,7 @@ export default function WorldPage() {
   const acceptedCount = user?.accepted.length ?? 0;
 
   return (
-    <div className="relative h-[100svh] w-full select-none overflow-hidden bg-ink text-cream">
+    <div className="relative h-[100svh] w-full overflow-hidden bg-ink text-cream">
       {/* ---------------- interactive map ---------------- */}
       <MapViewport
         ref={mapRef}
@@ -208,7 +208,11 @@ export default function WorldPage() {
           selectedMission ? 'md:pr-[488px]' : 'md:pr-0',
         )}
       >
-        <div className="no-scrollbar pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-cream/15 bg-ink/75 p-1 backdrop-blur-md">
+        <div
+          role="group"
+          aria-label="Event destinations"
+          className="no-scrollbar pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-cream/15 bg-ink/75 p-1 backdrop-blur-md"
+        >
           {MISSIONS.map((m) => {
             const on = m.id === selectedId;
             return (

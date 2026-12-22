@@ -18,7 +18,6 @@ build/
 .vercel/
 .freebuff/
 .vite/
-showcase/
 *.log
 npm-debug.log*
 .DS_Store

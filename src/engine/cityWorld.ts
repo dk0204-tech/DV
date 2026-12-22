@@ -20,6 +20,8 @@ export interface CityWorldOptions {
 export interface CityWorld {
   setScroll(p: number): void;
   setPointer(x: number, y: number): void;
+  /** Pause rendering while the canvas is fully covered by page content. */
+  setPaused(paused: boolean): void;
   focus(id: string): void;
   clearFocus(): void;
   dispose(): void;
@@ -1806,6 +1808,7 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
   let focusId: string | null = null;
   let focusWeight = 0;
   let focusP0 = 0;
+  let lastMood = -1;
 
   let dprScale = 1;
   let lowFpsStep = 0;
@@ -1926,8 +1929,12 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
     pxC += (pxT - pxC) * (1 - Math.exp(-dt * 2.6));
     pyC += (pyT - pyC) * (1 - Math.exp(-dt * 2.6));
 
+    // Palette work (colours, lights, materials, env map lookup) only runs when the time of day actually changes.
     const mood = smoothstep(0.2, 0.95, pCur);
-    applyPalette(mood);
+    if (Math.abs(mood - lastMood) > 0.0004) {
+      applyPalette(mood);
+      lastMood = mood;
+    }
     skyU.uTime.value = time;
     waterU.uTime.value = time;
     uTime.value = time;
@@ -1988,7 +1995,17 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
         const sx = (proj.x * 0.5 + 0.5) * window.innerWidth;
         const sy = (-proj.y * 0.5 + 0.5) * window.innerHeight;
         const dist = camera.position.distanceTo(pt);
-        const visible = inFront && pCur > 0.3 && dist < 135 && dist > 8 && sx > -80 && sx < window.innerWidth + 80 && sy > -80 && sy < window.innerHeight + 80;
+        // Keep a margin so the pill label is never clipped by the screen edge.
+        const edgeX = 84;
+        const visible =
+          inFront &&
+          pCur > 0.3 &&
+          dist < 135 &&
+          dist > 8 &&
+          sx > edgeX &&
+          sx < window.innerWidth - edgeX &&
+          sy > 44 &&
+          sy < window.innerHeight - 16;
         anchors[id] = { x: sx, y: sy, visible };
       });
       opts.onAnchors(anchors);
@@ -2032,6 +2049,11 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
     setPointer(x: number, y: number) {
       pxT = Math.min(1, Math.max(-1, x));
       pyT = Math.min(1, Math.max(-1, y));
+    },
+    setPaused(next: boolean) {
+      if (paused === next) return;
+      paused = next;
+      last = performance.now();
     },
     focus(id: string) {
       if (!DEST_IDS.has(id)) return;

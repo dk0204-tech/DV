@@ -109,6 +109,9 @@ export default function LandingPage() {
             const show = a.visible && !(selectedDestRef.current && selectedDestRef.current !== id);
             el.style.opacity = show ? '1' : '0';
             el.style.pointerEvents = show ? 'auto' : 'none';
+            // Hidden markers stay out of the keyboard tab order.
+            el.tabIndex = show ? 0 : -1;
+            el.setAttribute('aria-hidden', show ? 'false' : 'true');
             el.style.transform = `translate3d(${a.x.toFixed(1)}px, ${a.y.toFixed(1)}px, 0) translate(-50%, -100%)`;
           }
         },
@@ -138,8 +141,10 @@ export default function LandingPage() {
   /*  Opening reveal                                                     */
   /* ------------------------------------------------------------------ */
   useLayoutEffect(() => {
-    if (phase !== 'intro') return;
+    if (skipIntro) return;
     const ctx = gsap.context(() => {
+      // The timeline keeps its final state while the page is mounted. Reverting it when
+      // the phase flips to "ready" would leave the invite and CTA at their start opacity.
       const tl = gsap.timeline({
         defaults: { ease: 'power3.out' },
         onComplete: () => setPhase('ready'),
@@ -149,16 +154,17 @@ export default function LandingPage() {
         .set('.hero-kicker', { opacity: 0, x: -28 })
         .set(['.hero-invite', '.hero-cta'], { opacity: 0 })
         .set('.hero-rule', { scaleX: 0 })
-        .fromTo('.world-canvas', { opacity: 0 }, { opacity: 1, duration: 1.6, ease: 'power2.out' }, 0)
-        .to('.hero-line', { yPercent: 0, rotate: 0, duration: 1.25, stagger: 0.12, ease: 'expo.out' }, 0.45)
-        .to('.hero-dv', { opacity: 1, scale: 1, rotate: -4, duration: 1.1, ease: 'back.out(1.6)' }, 0.75)
-        .to('.hero-kicker', { opacity: 1, x: 0, duration: 0.8, ease: 'power3.out' }, 1.05)
-        .to('.hero-rule', { scaleX: 1, duration: 1.2, ease: 'power2.inOut' }, 1.35)
-        .fromTo('.hero-invite', { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.85 }, 1.55)
-        .fromTo('.hero-cta', { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.85 }, 1.8);
+        .fromTo('.world-canvas', { opacity: 0 }, { opacity: 1, duration: 1.3, ease: 'power2.out' }, 0)
+        .to('.hero-line', { yPercent: 0, rotate: 0, duration: 1.1, stagger: 0.1, ease: 'expo.out' }, 0.35)
+        .to('.hero-dv', { opacity: 1, scale: 1, rotate: -4, duration: 0.95, ease: 'back.out(1.6)' }, 0.55)
+        .to('.hero-kicker', { opacity: 1, x: 0, duration: 0.65, ease: 'power3.out' }, 0.8)
+        .to('.hero-rule', { scaleX: 1, duration: 1, ease: 'power2.inOut' }, 1.0)
+        .fromTo('.hero-invite', { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.65 }, 1.15)
+        .fromTo('.hero-cta', { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, 1.35);
     }, rootRef);
     return () => ctx.revert();
-  }, [phase]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (phase === 'ready') {
@@ -194,6 +200,24 @@ export default function LandingPage() {
       });
     }, rootRef);
 
+    // The pinned desktop events section is opaque: stop rendering the 3D world underneath it.
+    // The pause covers the full pin range, from the section reaching the top until the final
+    // section enters the viewport.
+    const mm = gsap.matchMedia();
+    mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
+      const st = ScrollTrigger.create({
+        trigger: '#missions',
+        start: 'top top',
+        endTrigger: '#enter',
+        end: 'top bottom',
+        onToggle: (self) => worldRef.current?.setPaused(self.isActive),
+      });
+      return () => {
+        st.kill();
+        worldRef.current?.setPaused(false);
+      };
+    });
+
     const refresh = () => ScrollTrigger.refresh();
     const raf = requestAnimationFrame(refresh);
     if (document.fonts?.ready) void document.fonts.ready.then(refresh);
@@ -201,6 +225,7 @@ export default function LandingPage() {
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('load', refresh);
+      mm.revert();
       ctx.revert();
     };
   }, []);
@@ -302,7 +327,7 @@ export default function LandingPage() {
   const concealed = phase === 'intro';
 
   return (
-    <div ref={rootRef} className="relative bg-ink text-cream">
+    <div ref={rootRef} className={`relative bg-ink text-cream${selectedMission ? ' destination-open' : ''}`}>
       {/* ---------- Fixed world layer ---------- */}
       <div className="fixed inset-0 z-0 overflow-hidden bg-ink">
         {useCanvas ? (
@@ -328,6 +353,8 @@ export default function LandingPage() {
               type="button"
               onClick={() => handleDestination(m.id)}
               aria-label={`Explore ${m.shortName} at ${m.locationLabel}`}
+              aria-hidden="true"
+              tabIndex={-1}
               data-cursor={m.shortName.toUpperCase()}
               className="group pointer-events-none fixed left-0 top-0 flex items-center gap-2 rounded-full border bg-ink/80 px-3 py-1.5 font-condensed text-[11px] font-medium uppercase tracking-[0.16em] text-cream backdrop-blur-md transition-[border-color,background-color] duration-300 hover:bg-ink/95"
               style={{ opacity: 0, borderColor: `${m.accent}99`, willChange: 'transform, opacity', transition: 'opacity .35s ease, border-color .3s ease' }}
@@ -372,6 +399,15 @@ export default function LandingPage() {
               <h2 className="t-display mt-1.5 text-[clamp(2.2rem,7vw,3rem)] leading-[0.9] text-cream">{selectedMission.name}</h2>
               <p className="t-tagline mt-2 text-base text-peach">{selectedMission.tagline}</p>
               <p className="t-body mt-3 text-[0.9rem] text-cream/75">{selectedMission.description}</p>
+
+              <ul className="mt-3 space-y-1.5 border-l border-cream/15 pl-3.5">
+                {selectedMission.objectives.map((o) => (
+                  <li key={o} className="flex items-start gap-2.5 text-[0.82rem] leading-snug text-cream/70">
+                    <span className="mt-[6px] h-1.5 w-1.5 shrink-0 rotate-45" style={{ background: selectedMission.accent }} aria-hidden="true" />
+                    {o}
+                  </li>
+                ))}
+              </ul>
 
               <div className="mt-4 border-t border-cream/10 pt-3">
                 <div className="flex items-center justify-between gap-3 py-1.5">

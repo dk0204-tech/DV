@@ -2,6 +2,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffec
 import gsap from 'gsap';
 import { getMission, MISSIONS, type Mission, type MissionId } from '../../data/events';
 import { SITE } from '../../data/site';
+import { usePrefersReducedMotion } from '../../hooks/useEnvironment';
 import { cn } from '../../lib/utils';
 
 export interface MapHandle {
@@ -36,8 +37,8 @@ const DISTRICTS = [
 ];
 
 /**
- * Interactive aerial map: pan, zoom, focus camera with GSAP, animated markers,
- * target lock and route line.
+ * Interactive aerial map: drag to pan, wheel or pinch to zoom, a focus camera
+ * driven by GSAP, animated markers, a route line and full keyboard controls.
  */
 export const MapViewport = forwardRef<MapHandle, MapViewportProps>(function MapViewport(
   { selectedId, onSelect, panelOpen },
@@ -45,6 +46,7 @@ export const MapViewport = forwardRef<MapHandle, MapViewportProps>(function MapV
 ) {
   const vpRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
+  const reduced = usePrefersReducedMotion();
 
   const [size, setSize] = useState({ vw: 1280, vh: 720 });
   const [dragging, setDragging] = useState(false);
@@ -95,7 +97,8 @@ export const MapViewport = forwardRef<MapHandle, MapViewportProps>(function MapV
       clampCam(t);
       const c = cam.current;
       gsap.killTweensOf(c);
-      if (duration <= 0.01) {
+      const d = reduced ? 0 : duration;
+      if (d <= 0.01) {
         c.zoom = t.zoom;
         c.tx = t.tx;
         c.ty = t.ty;
@@ -106,14 +109,14 @@ export const MapViewport = forwardRef<MapHandle, MapViewportProps>(function MapV
         zoom: t.zoom,
         tx: t.tx,
         ty: t.ty,
-        duration,
+        duration: d,
         ease,
         overwrite: true,
         onUpdate: apply,
         onComplete: apply,
       });
     },
-    [apply, clampCam],
+    [apply, clampCam, reduced],
   );
 
   const focus = useCallback(
@@ -142,6 +145,14 @@ export const MapViewport = forwardRef<MapHandle, MapViewportProps>(function MapV
       const z = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, c.zoom * factor));
       const ratio = z / c.zoom;
       animateTo({ zoom: z, tx: c.tx * ratio, ty: c.ty * ratio }, 0.55, 'power2.out');
+    },
+    [animateTo],
+  );
+
+  const panBy = useCallback(
+    (dx: number, dy: number) => {
+      const c = cam.current;
+      animateTo({ zoom: c.zoom, tx: c.tx + dx, ty: c.ty + dy }, 0.22, 'power2.out');
     },
     [animateTo],
   );
@@ -185,33 +196,101 @@ export const MapViewport = forwardRef<MapHandle, MapViewportProps>(function MapV
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, geo.w, geo.h, geo.vw, geo.vh]);
 
-  // Swift entrance for the map content
+  // Swift entrance for the map content (skipped with reduced motion).
   useEffect(() => {
+    if (reduced) return;
     const ctx = gsap.context(() => {
       gsap.fromTo('.map-img', { scale: 1.14, opacity: 0.4 }, { scale: 1, opacity: 1, duration: 1.8, ease: 'power3.out' });
     }, vpRef);
     return () => ctx.revert();
-  }, []);
+  }, [reduced]);
 
-  /* ---------------- drag + double click ---------------- */
+  /* ---------------- wheel zoom (anchored at pointer) ---------------- */
+  useEffect(() => {
+    const vp = vpRef.current;
+    if (!vp) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const rect = vp.getBoundingClientRect();
+      const sx = e.clientX - rect.left - rect.width / 2;
+      const sy = e.clientY - rect.top - rect.height / 2;
+      const c = cam.current;
+      gsap.killTweensOf(c);
+      const factor = Math.exp(-e.deltaY * 0.0012);
+      const z = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, c.zoom * factor));
+      const k = z / c.zoom;
+      c.zoom = z;
+      c.tx = sx - k * (sx - c.tx);
+      c.ty = sy - k * (sy - c.ty);
+      clampCam(c);
+      apply();
+    };
+    vp.addEventListener('wheel', onWheel, { passive: false });
+    return () => vp.removeEventListener('wheel', onWheel);
+  }, [apply, clampCam]);
+
+  /* ---------------- drag, tap and pinch ---------------- */
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ dist: number; zoom: number; tx: number; ty: number; mx: number; my: number } | null>(null);
   const drag = useRef({ active: false, sx: 0, sy: 0, tx: 0, ty: 0, moved: 0 });
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const target = e.target as Element;
     if (target.closest('button, a, [data-hud]')) return;
     if (e.button !== 0 && e.pointerType === 'mouse') return;
-    const c = cam.current;
-    gsap.killTweensOf(c);
-    drag.current = { active: true, sx: e.clientX, sy: e.clientY, tx: c.tx, ty: c.ty, moved: 0 };
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
       /* ignore */
     }
-    setDragging(true);
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const count = pointers.current.size;
+
+    if (count === 1) {
+      const c = cam.current;
+      gsap.killTweensOf(c);
+      drag.current = { active: true, sx: e.clientX, sy: e.clientY, tx: c.tx, ty: c.ty, moved: 0 };
+      setDragging(true);
+    } else if (count === 2) {
+      const c = cam.current;
+      gsap.killTweensOf(c);
+      const [a, b] = Array.from(pointers.current.values());
+      pinch.current = {
+        dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+        zoom: c.zoom,
+        tx: c.tx,
+        ty: c.ty,
+        mx: (a.x + b.x) / 2,
+        my: (a.y + b.y) / 2,
+      };
+      drag.current.active = false;
+      drag.current.moved = 99; // a pinch is never a tap
+    }
   };
 
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!pointers.current.has(e.pointerId)) return;
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    // two-finger pinch + pan
+    const p = pinch.current;
+    if (p && pointers.current.size >= 2 && vpRef.current) {
+      const [a, b] = Array.from(pointers.current.values());
+      const rect = vpRef.current.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dist = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+      const z = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, p.zoom * (dist / p.dist)));
+      const k = z / p.zoom;
+      const c = cam.current;
+      c.zoom = z;
+      c.tx = (a.x + b.x) / 2 - cx - k * (p.mx - cx - p.tx);
+      c.ty = (a.y + b.y) / 2 - cy - k * (p.my - cy - p.ty);
+      clampCam(c);
+      apply();
+      return;
+    }
+
     const d = drag.current;
     if (!d.active) return;
     const dx = e.clientX - d.sx;
@@ -225,17 +304,31 @@ export const MapViewport = forwardRef<MapHandle, MapViewportProps>(function MapV
     apply();
   };
 
-  const endDrag = (e: React.PointerEvent<HTMLDivElement>) => {
-    const d = drag.current;
-    if (!d.active) return;
-    d.active = false;
-    setDragging(false);
+  const onPointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!pointers.current.has(e.pointerId)) return;
+    pointers.current.delete(e.pointerId);
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {
       /* ignore */
     }
-    if (d.moved < 7 && selectedId) onSelect(null);
+    if (pointers.current.size < 2) pinch.current = null;
+
+    if (pointers.current.size === 1) {
+      // One finger stays down after a pinch: continue as a fresh pan, never a tap.
+      const [pt] = Array.from(pointers.current.values());
+      const c = cam.current;
+      drag.current = { active: true, sx: pt.x, sy: pt.y, tx: c.tx, ty: c.ty, moved: 99 };
+      setDragging(true);
+      return;
+    }
+
+    if (pointers.current.size === 0) {
+      const d = drag.current;
+      drag.current.active = false;
+      setDragging(false);
+      if (d.moved < 7 && selectedRef.current) onSelect(null);
+    }
   };
 
   const onDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -250,6 +343,41 @@ export const MapViewport = forwardRef<MapHandle, MapViewportProps>(function MapV
     const z = Math.min(MAX_ZOOM, c.zoom * 1.55);
     const k = z / c.zoom;
     animateTo({ zoom: z, tx: sx - k * (sx - c.tx), ty: sy - k * (sy - c.ty) }, 0.7, 'power2.out');
+  };
+
+  /* ---------------- keyboard controls ---------------- */
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget) return;
+    const step = 80;
+    let handled = true;
+    switch (e.key) {
+      case 'ArrowLeft':
+        panBy(-step, 0);
+        break;
+      case 'ArrowRight':
+        panBy(step, 0);
+        break;
+      case 'ArrowUp':
+        panBy(0, -step);
+        break;
+      case 'ArrowDown':
+        panBy(0, step);
+        break;
+      case '+':
+      case '=':
+        zoomBy(1.3);
+        break;
+      case '-':
+      case '_':
+        zoomBy(1 / 1.3);
+        break;
+      case '0':
+        reset();
+        break;
+      default:
+        handled = false;
+    }
+    if (handled) e.preventDefault();
   };
 
   /* ---------------- route line ---------------- */
@@ -270,15 +398,20 @@ export const MapViewport = forwardRef<MapHandle, MapViewportProps>(function MapV
   return (
     <div
       ref={vpRef}
-      className={cn('absolute inset-0 overflow-hidden bg-[#0c0d1b]', dragging ? 'cursor-grabbing' : 'cursor-grab')}
+      tabIndex={0}
+      className={cn(
+        'absolute inset-0 select-none overflow-hidden bg-[#0c0d1b] outline-none',
+        dragging ? 'cursor-grabbing' : 'cursor-grab',
+      )}
       style={{ touchAction: 'none' }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
-      onPointerUp={endDrag}
-      onPointerCancel={endDrag}
+      onPointerUp={onPointerEnd}
+      onPointerCancel={onPointerEnd}
       onDoubleClick={onDoubleClick}
+      onKeyDown={onKeyDown}
       role="application"
-      aria-label="Interactive aerial map of Vista Bay with four destinations"
+      aria-label="Interactive aerial map of Vista Bay with four destinations. Drag to pan, scroll or pinch to zoom, use arrow keys to pan and plus or minus to zoom."
     >
       {/* ---------------- map world (transformed by the camera) ---------------- */}
       <div
@@ -408,7 +541,7 @@ function Marker({
       aria-label={`Destination ${mission.number}: ${mission.name} at ${mission.locationLabel}`}
       aria-pressed={selected}
       data-cursor={mission.name}
-      className="group absolute z-20 h-12 w-12 -translate-x-1/2 -translate-y-1/2 outline-none"
+      className="group absolute z-20 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full"
       style={{
         left: `${mission.map.x}%`,
         top: `${mission.map.y}%`,
@@ -450,13 +583,13 @@ function Marker({
         </span>
       )}
 
-      {/* label */}
+      {/* label — always visible so the four destinations are easy to find */}
       <span
         className={cn(
-          'pointer-events-none absolute left-1/2 top-full mt-2 -translate-x-1/2 whitespace-nowrap border px-2 py-1 font-mono text-[9px] uppercase tracking-[0.2em] transition-all duration-300',
+          'pointer-events-none absolute left-1/2 top-full mt-2 -translate-x-1/2 whitespace-nowrap rounded-sm border px-2 py-1 font-condensed text-[10px] font-medium uppercase tracking-[0.16em] backdrop-blur-sm transition-colors duration-300',
           selected
-            ? 'border-transparent bg-ink/90 text-cream opacity-100'
-            : 'border-cream/15 bg-ink/80 text-cream/85 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100',
+            ? 'border-transparent bg-ink/95'
+            : 'border-cream/20 bg-ink/80 text-cream/90 group-hover:border-cream/45 group-focus-visible:border-cream/45',
         )}
         style={selected ? { borderColor: `${mission.accent}88`, color: mission.accent } : undefined}
       >

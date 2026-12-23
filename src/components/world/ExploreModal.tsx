@@ -40,7 +40,7 @@ export function ExploreModal({ mission, accepted, onClose, onRegister }: Explore
         style={{ animation: 'explore-in .65s cubic-bezier(0.16,1,0.3,1) both' }}
       >
         <div className="relative aspect-[16/10] max-h-[56svh] w-full shrink-0 overflow-hidden md:aspect-[16/8]">
-          <RevealImage key={m.id} src={m.image} alt={`${m.locationLabel} — ${m.name}`} className="absolute inset-0 h-full w-full" />
+          <RevealImage key={m.id} src={m.image} alt={`${m.locationLabel} — ${m.name}`} className="absolute inset-0 h-full w-full" reveal={false} />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#12132a] via-[#12132a]/25 to-[#12132a]/40" />
 
           <span className="t-numeral pointer-events-none absolute left-5 top-3 text-[clamp(3rem,8vw,5.5rem)] md:left-8" aria-hidden="true">

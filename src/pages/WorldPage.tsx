@@ -8,6 +8,7 @@ import { Logo } from '../components/ui/Logo';
 import { SoundToggle } from '../components/ui/SoundToggle';
 import { MapViewport, type MapHandle } from '../components/world/MapViewport';
 import { MissionPanel } from '../components/world/MissionPanel';
+import { EventDirectory } from '../components/world/EventDirectory';
 import { ProfilePanel } from '../components/world/ProfilePanel';
 import { ExploreModal } from '../components/world/ExploreModal';
 
@@ -32,6 +33,8 @@ export default function WorldPage() {
     return getMission(initial) ? (initial as MissionId) : null;
   });
   const [exploreId, setExploreId] = useState<MissionId | null>(null);
+  const [categoryFilter, setCategoryFilter] = useState<MissionId | null>(null);
+  const [listOpen, setListOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -55,6 +58,8 @@ export default function WorldPage() {
     (id: MissionId | null) => {
       setSelectedId(id);
       setExploreId(null);
+      setListOpen(false);
+      if (id) setCategoryFilter((f) => (f && f !== id ? null : f));
       play('select');
       setParams(id ? { mission: id } : {}, { replace: true });
     },
@@ -76,11 +81,13 @@ export default function WorldPage() {
       if (e.key !== 'Escape') return;
       if (exploreId) setExploreId(null);
       else if (profileOpen) setProfileOpen(false);
+      else if (listOpen) setListOpen(false);
       else if (selectedId) handleSelect(null);
+      else if (categoryFilter) setCategoryFilter(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [exploreId, profileOpen, selectedId, handleSelect]);
+  }, [exploreId, profileOpen, listOpen, selectedId, categoryFilter, handleSelect]);
 
   /* ---------------- registration (demo) ---------------- */
   const handleRegister = useCallback(
@@ -129,12 +136,13 @@ export default function WorldPage() {
     [play],
   );
 
-  const handleQuickSelect = useCallback(
-    (id: MissionId) => {
-      if (id === selectedId) handleSelect(null);
-      else handleSelect(id);
+  const handleFilter = useCallback(
+    (id: MissionId | null) => {
+      setCategoryFilter((prev) => (prev === id ? null : id));
+      if (id && selectedId && selectedId !== id) handleSelect(null);
+      play('select');
     },
-    [handleSelect, selectedId],
+    [handleSelect, play, selectedId],
   );
 
   const profileLabel = useMemo(() => (user ? user.name.split(/\s+/)[0] : 'GUEST'), [user]);
@@ -148,6 +156,7 @@ export default function WorldPage() {
         selectedId={selectedId}
         onSelect={handleSelect}
         panelOpen={!!selectedMission}
+        filter={categoryFilter}
       />
 
       {/* film grain + vignette */}
@@ -157,7 +166,7 @@ export default function WorldPage() {
       <header
         className={cn(
           'pointer-events-none absolute inset-x-0 top-0 z-50 flex items-start justify-between gap-3 px-3 py-3 transition-[padding] duration-700 ease-cinema md:px-5 md:py-4',
-          selectedMission ? 'md:pr-[500px]' : 'md:pr-5',
+          selectedMission ? 'lg:pr-[468px]' : 'lg:pr-5',
         )}
       >
         <div className="pointer-events-auto flex items-center gap-3 rounded-sm border border-cream/10 bg-[#15162e]/70 px-3 py-2 backdrop-blur-md">
@@ -174,6 +183,7 @@ export default function WorldPage() {
           <button
             type="button"
             onClick={() => {
+              setListOpen(false);
               setProfileOpen(true);
               play('open');
             }}
@@ -201,43 +211,107 @@ export default function WorldPage() {
         </div>
       </header>
 
-      {/* ---------------- destination quick bar ---------------- */}
+      {/* ---------------- category navigation dock ---------------- */}
       <div
         className={cn(
-          'pointer-events-none absolute inset-x-0 bottom-[88px] z-30 flex justify-center px-3 transition-all duration-700 ease-cinema md:bottom-5',
-          selectedMission ? 'md:pr-[488px]' : 'md:pr-0',
+          'pointer-events-none absolute inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] z-30 flex justify-center px-3 transition-all duration-700 ease-cinema md:bottom-5',
+          selectedMission ? 'lg:pr-[464px]' : 'lg:pr-0',
+          listOpen && 'opacity-0',
         )}
       >
         <div
-          role="group"
-          aria-label="Event destinations"
-          className="no-scrollbar pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-cream/15 bg-ink/75 p-1 backdrop-blur-md"
+          className={cn(
+            'flex max-w-full items-center gap-1 rounded-full border border-cream/15 bg-ink/80 p-1 shadow-[0_18px_50px_-24px_rgba(0,0,0,0.85)] backdrop-blur-md',
+            listOpen ? 'pointer-events-none' : 'pointer-events-auto',
+          )}
         >
-          {MISSIONS.map((m) => {
-            const on = m.id === selectedId;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => handleQuickSelect(m.id)}
-                aria-pressed={on}
-                data-cursor={m.shortName.toUpperCase()}
-                className={cn(
-                  'flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 font-condensed text-[11px] font-medium uppercase tracking-[0.16em] transition-colors duration-300',
-                  on ? 'text-ink' : 'text-cream/75 hover:bg-cream/10 hover:text-cream',
-                )}
-                style={on ? { background: m.accent } : undefined}
-              >
-                <span className={cn('h-1.5 w-1.5 rounded-full', on ? 'bg-ink/70' : '')} style={on ? undefined : { background: m.accent }} aria-hidden="true" />
-                {m.shortName}
-                {user?.accepted.includes(m.id) && (
-                  <span className={cn('h-1.5 w-1.5 rounded-full', on ? 'bg-ink/70' : 'bg-amber')} aria-label="Marked" />
-                )}
-              </button>
-            );
-          })}
+          <div
+            role="group"
+            aria-label="Filter destinations by category"
+            className="no-scrollbar flex items-center gap-0.5 overflow-x-auto"
+          >
+            <button
+              type="button"
+              onClick={() => handleFilter(null)}
+              aria-pressed={categoryFilter === null}
+              data-cursor="ALL EVENTS"
+              className={cn(
+                'flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 font-condensed text-[11px] font-medium uppercase tracking-[0.16em] transition-colors duration-300',
+                categoryFilter === null ? 'bg-cream text-ink' : 'text-cream/70 hover:bg-cream/10 hover:text-cream',
+              )}
+            >
+              <span className="hidden sm:inline">ALL EVENTS</span>
+              <span className="sm:hidden">ALL</span>
+            </button>
+            {MISSIONS.map((m) => {
+              const on = categoryFilter === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => handleFilter(m.id)}
+                  aria-pressed={on}
+                  data-cursor={m.shortName.toUpperCase()}
+                  className={cn(
+                    'flex h-9 shrink-0 items-center gap-2 rounded-full px-3 font-condensed text-[11px] font-medium uppercase tracking-[0.16em] transition-colors duration-300',
+                    on ? 'text-ink' : 'text-cream/75 hover:bg-cream/10 hover:text-cream',
+                  )}
+                  style={on ? { background: m.accent } : undefined}
+                >
+                  <span
+                    className={cn('h-1.5 w-1.5 rounded-full', on ? 'bg-ink/70' : '')}
+                    style={on ? undefined : { background: m.accent }}
+                    aria-hidden="true"
+                  />
+                  {m.shortName}
+                  {user?.accepted.includes(m.id) && (
+                    <span className={cn('h-1.5 w-1.5 rounded-full', on ? 'bg-ink/70' : 'bg-amber')} aria-label="Saved" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          <span className="mx-0.5 hidden h-5 w-px shrink-0 bg-cream/15 sm:block" aria-hidden="true" />
+          <button
+            type="button"
+            onClick={() => {
+              if (listOpen) {
+                setListOpen(false);
+                play('click');
+                return;
+              }
+              setProfileOpen(false);
+              setListOpen(true);
+              play('open');
+            }}
+            aria-expanded={listOpen}
+            aria-controls="event-directory"
+            data-cursor="EVENT LIST"
+            className={cn(
+              'flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 font-condensed text-[11px] font-medium uppercase tracking-[0.16em] transition-colors duration-300',
+              listOpen
+                ? 'border-cream bg-cream text-ink'
+                : 'border-cream/20 text-cream/80 hover:border-amber/70 hover:text-amber',
+            )}
+          >
+            <svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true">
+              <path d="M1 1.5h10M1 5h10M1 8.5h10" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            </svg>
+            <span className="hidden sm:inline">EVENT LIST</span>
+            <span className="sm:hidden">LIST</span>
+          </button>
         </div>
       </div>
+
+      {/* ---------------- accessible event list ---------------- */}
+      <EventDirectory
+        open={listOpen}
+        filter={categoryFilter}
+        selectedId={selectedId}
+        acceptedIds={user?.accepted ?? []}
+        onClose={() => setListOpen(false)}
+        onSelect={(m) => handleSelect(m.id)}
+      />
 
       {/* ---------------- mission briefing ---------------- */}
       <MissionPanel

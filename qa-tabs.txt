@@ -1,0 +1,25 @@
+[ {
+   "description": "",
+   "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@320e043c27115e490236803d38a3bac84239eff5/inspector.html?ws=127.0.0.1:9334/devtools/page/EA5C36344ECBC65929526DF4A3ED8275",
+   "faviconUrl": "http://127.0.0.1:4173/favicon.svg",
+   "id": "EA5C36344ECBC65929526DF4A3ED8275",
+   "title": "DATAVISTA — The Data Analytics Club, MIT Manipal",
+   "type": "page",
+   "url": "http://127.0.0.1:4173/world?quality=high",
+   "webSocketDebuggerUrl": "ws://127.0.0.1:9334/devtools/page/EA5C36344ECBC65929526DF4A3ED8275"
+}, {
+   "description": "",
+   "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@320e043c27115e490236803d38a3bac84239eff5/inspector.html?ws=127.0.0.1:9334/devtools/page/37C2BD97A07BC905AD9A7CB5974B4E48",
+   "id": "37C2BD97A07BC905AD9A7CB5974B4E48",
+   "title": "about:blank",
+   "type": "page",
+   "url": "about:blank",
+   "webSocketDebuggerUrl": "ws://127.0.0.1:9334/devtools/page/37C2BD97A07BC905AD9A7CB5974B4E48"
+}, {
+   "description": "",
+   "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@320e043c27115e490236803d38a3bac84239eff5/inspector.html?ws=127.0.0.1:9334/devtools/page/A6B8D60FD8F942EEF64C7297DAC2C92B",
+   "id": "A6B8D60FD8F942EEF64C7297DAC2C92B",
+   "title": "Omnibox Popup",
+   "type": "browser_ui",
+   "url": "chrome://omnibox-popup.top-chrome/",
+   "webSocketDebuggerUrl": "ws://127.0.0.1:9334/devtools/page/A6B8D60FD8F942EEF64C729

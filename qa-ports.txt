@@ -1,0 +1,7 @@
+  TCP    127.0.0.1:4173         0.0.0.0:0              LISTENING       23704
+  TCP    127.0.0.1:4174         0.0.0.0:0              LISTENING       9568
+---
+npm notice run datavista@1.0.0 preview
+npm notice run vite preview --port 4173 --host 127.0.0.1
+Port 4173 is in use, trying another one...
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://127.0.0.1:[1m4174[22m/[39m

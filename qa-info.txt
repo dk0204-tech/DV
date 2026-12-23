@@ -1,0 +1,40 @@
+v26.15.0
+12.2.3
+---PUBLIC
+215395 public/assets/world/aerial-map.jpg
+201033 public/assets/scenes/scene-arrival.jpg
+191766 public/assets/scenes/scene-night.jpg
+183387 public/assets/events/hackathons.jpg
+174041 public/assets/events/workshops.jpg
+148123 public/assets/scenes/scene-city.jpg
+140637 public/assets/scenes/scene-data.jpg
+140399 public/assets/events/internships.jpg
+126709 public/assets/events/speakers.jpg
+635 public/favicon.svg
+23 public/robots.txt
+---DIST
+504595 dist/assets/three-BYAILVUD.js
+223578 dist/assets/index-0QlPso-q.js
+215395 dist/assets/world/aerial-map.jpg
+201033 dist/assets/scenes/scene-arrival.jpg
+191766 dist/assets/scenes/scene-night.jpg
+183387 dist/assets/events/hackathons.jpg
+174041 dist/assets/events/workshops.jpg
+163718 dist/assets/react-Df4JI9lD.js
+148123 dist/assets/scenes/scene-city.jpg
+140637 dist/assets/scenes/scene-data.jpg
+140399 dist/assets/events/internships.jpg
+126709 dist/assets/events/speakers.jpg
+85164 dist/assets/inter-latin-ext-wght-normal-D1UEuuI2.woff2
+78485 dist/assets/index-B5wVXKNq.css
+70895 dist/assets/gsap-DdEiTQuA.js
+48368 dist/assets/inter-latin-wght-normal-B-_oQOMI.woff2
+28488 dist/assets/oswald-latin-wght-normal-CzS3kehr.woff2
+25988 dist/assets/inter-cyrillic-ext-wght-normal-msQlbvh4.woff2
+23952 dist/assets/oswald-latin-ext-wght-normal-Dj_1K-Kw.woff2
+19404 dist/assets/oswald-cyrillic-ext-wght-normal-DLWmRmaW.woff2
+18908 dist/assets/inter-greek-wght-normal-Cya7PFu9.woff2
+18780 dist/assets/inter-cyrillic-wght-normal-2agz58b6.woff2
+15688 dist/assets/oswald-cyrillic-wght-normal-C8sJyxwB.woff2
+15588 dist/assets/ibm-plex-mono-latin-600-normal-BIgdCK9e.woff2
+14904 dist/assets/ibm-plex-mono-latin-500-normal-DCk7SIos.woff2

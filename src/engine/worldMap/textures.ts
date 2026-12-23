@@ -45,7 +45,15 @@ function rgb(c: [number, number, number], k = 1): string {
 
 export type GroundKind = 'asphalt' | 'paving' | 'sand' | 'grass' | 'roof' | 'wood' | 'terracotta' | 'concrete';
 
+// Static procedural textures are generated once per page session and reused when the
+// map is re-entered. Disposal on unmount only releases the GPU copy; the canvas/texture
+// objects stay valid and upload again on the next mount.
+const groundCache = new Map<GroundKind, THREE.CanvasTexture>();
+const facadeCache = new Map<string, FacadeTextures>();
+
 export function groundTexture(kind: GroundKind): THREE.CanvasTexture {
+  const cached = groundCache.get(kind);
+  if (cached) return cached;
   const S = 256;
   const ctx = ctx2d(S, S);
   const rand = mulberry32(kind.length * 977 + kind.charCodeAt(0) * 31);
@@ -171,7 +179,9 @@ export function groundTexture(kind: GroundKind): THREE.CanvasTexture {
     }
   }
 
-  return texture(ctx.canvas);
+  const tex = texture(ctx.canvas);
+  groundCache.set(kind, tex);
+  return tex;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -191,6 +201,9 @@ const GLASS_VARIANTS: Array<{ base: [number, number, number]; sheen: [number, nu
 ];
 
 export function glassFacade(variant: number): FacadeTextures {
+  const key = `glass-${variant % GLASS_VARIANTS.length}`;
+  const cached = facadeCache.get(key);
+  if (cached) return cached;
   const v = GLASS_VARIANTS[variant % GLASS_VARIANTS.length];
   const S = 512;
   const cols = 8;
@@ -281,7 +294,9 @@ export function glassFacade(variant: number): FacadeTextures {
   m.fillStyle = sh;
   m.fillRect(0, 0, S, S);
 
-  return { map: texture(m.canvas), emissive: texture(e.canvas) };
+  const built = { map: texture(m.canvas), emissive: texture(e.canvas) };
+  facadeCache.set(key, built);
+  return built;
 }
 
 const STUCCO_VARIANTS: Array<{ wall: string; shade: string; trim: string; shutter: string }> = [
@@ -292,6 +307,9 @@ const STUCCO_VARIANTS: Array<{ wall: string; shade: string; trim: string; shutte
 ];
 
 export function stuccoFacade(variant: number, seed = 0): FacadeTextures {
+  const key = `stucco-${variant % STUCCO_VARIANTS.length}-${seed}`;
+  const cached = facadeCache.get(key);
+  if (cached) return cached;
   const v = STUCCO_VARIANTS[variant % STUCCO_VARIANTS.length];
   const S = 512;
   const cols = 6;
@@ -381,10 +399,15 @@ export function stuccoFacade(variant: number, seed = 0): FacadeTextures {
     }
   }
 
-  return { map: texture(m.canvas), emissive: texture(e.canvas) };
+  const built = { map: texture(m.canvas), emissive: texture(e.canvas) };
+  facadeCache.set(key, built);
+  return built;
 }
 
 export function brickFacade(seed = 0): FacadeTextures {
+  const key = `brick-${seed}`;
+  const cached = facadeCache.get(key);
+  if (cached) return cached;
   const S = 512;
   const cols = 6;
   const rows = 6;
@@ -452,11 +475,16 @@ export function brickFacade(seed = 0): FacadeTextures {
     }
   }
 
-  return { map: texture(m.canvas), emissive: texture(e.canvas) };
+  const built = { map: texture(m.canvas), emissive: texture(e.canvas) };
+  facadeCache.set(key, built);
+  return built;
 }
 
 /** Brick warehouse with tall industrial windows — used by the Marina Garage. */
 export function warehouseFacade(): FacadeTextures {
+  const key = 'warehouse';
+  const cached = facadeCache.get(key);
+  if (cached) return cached;
   const S = 512;
   const m = ctx2d(S, S);
   const e = ctx2d(S, S);
@@ -519,7 +547,9 @@ export function warehouseFacade(): FacadeTextures {
   m.fillRect(0, 0, S, 20);
   m.fillStyle = 'rgba(90, 60, 40, 0.35)';
   m.fillRect(0, 20, S, 5);
-  return { map: texture(m.canvas), emissive: texture(e.canvas) };
+  const built = { map: texture(m.canvas), emissive: texture(e.canvas) };
+  facadeCache.set(key, built);
+  return built;
 }
 
 /* -------------------------------------------------------------------------- */

@@ -1,0 +1,61 @@
+START
+README.md
+dist
+index.html
+node_modules
+package-lock.json
+package.json
+postcss.config.js
+public
+qa-cdp.mjs
+qa-diag.txt
+qa-ls.txt
+qa-prev
+qa-ps.txt
+qa-speed.mjs
+showcase
+src
+tailwind.config.js
+tsconfig.json
+vercel.json
+vite.config.ts
+---SHOWCASE
+_speed-test.png
+access-desktop.png
+landing-destination.png
+landing-hero.png
+landing-missions.png
+mobile-access.png
+mobile-landing.png
+mobile-world-panel.png
+mobile-world.png
+world-3d-briefing-1440.png
+world-3d-desktop-1440.png
+world-3d-directory-1440.png
+world-3d-filter-1440.png
+world-3d-hover-1440.png
+world-map.png
+world-panel.png
+---QA
+-rw-r--r-- 1 satyakishore 197121 17933 Dec 23 18:49 qa-cdp.mjs
+-rw-r--r-- 1 satyakishore 197121  1867 Dec 23 20:03 qa-diag.txt
+-rw-r--r-- 1 satyakishore 197121   590 Dec 23 20:03 qa-ls.txt
+-rw-r--r-- 1 satyakishore 197121  1152 Dec 23 20:03 qa-ps.txt
+-rw-r--r-- 1 satyakishore 197121  3139 Dec 23 19:06 qa-speed.mjs
+
+qa-prev:
+total 880
+drwxr-xr-x 1 satyakishore 197121      0 Dec 23 19:01 .
+drwxr-xr-x 1 satyakishore 197121      0 Dec 23 20:03 ..
+-rw-r--r-- 1 satyakishore 197121  17534 Dec 23 19:01 crop-panel.jpg
+-rw-r--r-- 1 satyakishore 197121 179905 Dec 23 19:01 crop-route.jpg
+-rw-r--r-- 1 satyakishore 197121 153710 Dec 23 19:00 world-3d-briefing-1440.jpg
+-rw-r--r-- 1 satyakishore 197121 128940 Dec 23 19:00 world-3d-desktop-1440.jpg
+-rw-r--r-- 1 satyakishore 197121 133960 Dec 23 19:00 world-3d-directory-1440.jpg
+-rw-r--r-- 1 satyakishore 197121 140064 Dec 23 19:00 world-3d-filter-1440.jpg
+-rw-r--r-- 1 satyakishore 197121 126853 Dec 23 19:00 world-3d-hover-1440.jpg
+---PORTS
+  TCP    127.0.0.1:5175         0.0.0.0:0              LISTENING       2544
+  TCP    127.0.0.1:5175         127.0.0.1:14554        ESTABLISHED     2544
+  TCP    127.0.0.1:14554        127.0.0.1:5175         ESTABLISHED     7408
+END

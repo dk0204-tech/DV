@@ -1,0 +1,6 @@
+total 2516
+drwxr-xr-x 1 satyakishore 197121       0 Dec 23 20:15 .
+drwxr-xr-x 1 satyakishore 197121       0 Dec 23 20:15 ..
+-rw-r--r-- 1 satyakishore 197121 1254485 Dec 23 20:15 landing-hero-1440.png
+-rw-r--r-- 1 satyakishore 197121 1307412 Dec 23 20:15 landing-scroll-1440.png
+---LOG

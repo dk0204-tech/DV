@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, memo, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { getMission, type MissionId } from '../../data/events';
 import { pickTier, usePrefersReducedMotion } from '../../hooks/useEnvironment';
 import { cn } from '../../lib/utils';
@@ -44,7 +44,8 @@ function webglAvailable(): boolean {
  * WebGL is unavailable. The engine owns the render loop; React only renders
  * HUD overlays and forwards intent.
  */
-export const MapViewport = forwardRef<MapHandle, MapViewportProps>(function MapViewport(
+export const MapViewport = memo(
+  forwardRef<MapHandle, MapViewportProps>(function MapViewport(
   { selectedId, onSelect, panelOpen, filter = null },
   ref,
 ) {
@@ -285,4 +286,5 @@ export const MapViewport = forwardRef<MapHandle, MapViewportProps>(function MapV
       )}
     </div>
   );
-});
+  }),
+);

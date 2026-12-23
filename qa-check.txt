@@ -1,0 +1,7 @@
+1
+dist/assets/index-BLFIZI-l.js:worldMapDebug
+1
+
+DevTools listening on ws://127.0.0.1:9334/devtools/browser/7f8fbce3-ff78-4cd1-82c6-d967a3e6c331
+Created TensorFlow Lite XNNPACK delegate for CPU.
+[9752:17812:1223/201327.301:ERROR:services\on_device_model\public\cpp\service_client.cc:37] Unexpected on_device_model service disconnect; reason: 1, description: Error loading backend.

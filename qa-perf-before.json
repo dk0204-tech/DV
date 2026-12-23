@@ -1,0 +1,473 @@
+{
+  "label": "before",
+  "base": "http://127.0.0.1:4174",
+  "timestamp": "2026-12-23T15:06:25.112Z",
+  "notes": [],
+  "landing": {
+    "path": "/?skipintro=1&quality=high",
+    "ttfbMs": 50,
+    "dclMs": 465,
+    "loadMs": 466,
+    "requests": 11,
+    "jsRequests": 4,
+    "jsTransferKB": 310,
+    "jsDecodedKB": 1039.3,
+    "totalTransferKB": 437.9,
+    "longTasks": 10,
+    "longTaskMs": 10840,
+    "longestTaskMs": 9668,
+    "longTaskList": [
+      {
+        "start": 479,
+        "dur": 493
+      },
+      {
+        "start": 974,
+        "dur": 101
+      },
+      {
+        "start": 1079,
+        "dur": 9668
+      },
+      {
+        "start": 10750,
+        "dur": 253
+      },
+      {
+        "start": 11099,
+        "dur": 57
+      },
+      {
+        "start": 11164,
+        "dur": 60
+      },
+      {
+        "start": 11279,
+        "dur": 50
+      },
+      {
+        "start": 11531,
+        "dur": 55
+      },
+      {
+        "start": 11658,
+        "dur": 50
+      },
+      {
+        "start": 12122,
+        "dur": 53
+      }
+    ],
+    "cls": 0.0086,
+    "heapMB": 15.3,
+    "canvasWaitMs": 10577,
+    "canvas": [
+      1440,
+      900
+    ],
+    "fpsIdle": {
+      "frames": 67,
+      "fps": 27,
+      "avgMs": 36.99,
+      "p95Ms": 50,
+      "maxMs": 66.5
+    },
+    "fpsScroll": {
+      "frames": 47,
+      "fps": 21.6,
+      "avgMs": 46.36,
+      "p95Ms": 99.7,
+      "maxMs": 183.1
+    },
+    "memory": {
+      "usedSize": 13289928,
+      "totalSize": 30932992,
+      "embedderHeapUsedSize": 10047472,
+      "backingStorageSize": 2136739
+    },
+    "domNodes": 335
+  },
+  "access": {
+    "path": "/access",
+    "ttfbMs": 649,
+    "dclMs": 1671,
+    "loadMs": 1672,
+    "requests": 10,
+    "jsRequests": 4,
+    "jsTransferKB": 310,
+    "jsDecodedKB": 1039.3,
+    "totalTransferKB": 617,
+    "longTasks": 2,
+    "longTaskMs": 192,
+    "longestTaskMs": 129,
+    "longTaskList": [
+      {
+        "start": 1692,
+        "dur": 129
+      },
+      {
+        "start": 1825,
+        "dur": 63
+      }
+    ],
+    "cls": 0,
+    "heapMB": 20.4,
+    "registerFields": 5
+  },
+  "worldDesktop": {
+    "path": "/world?quality=high",
+    "ttfbMs": 56,
+    "dclMs": 287,
+    "loadMs": 288,
+    "requests": 11,
+    "jsRequests": 4,
+    "jsTransferKB": 310,
+    "jsDecodedKB": 1039.3,
+    "totalTransferKB": 452.5,
+    "longTasks": 7,
+    "longTaskMs": 7442,
+    "longestTaskMs": 6735,
+    "longTaskList": [
+      {
+        "start": 305,
+        "dur": 63
+      },
+      {
+        "start": 374,
+        "dur": 224
+      },
+      {
+        "start": 665,
+        "dur": 6735
+      },
+      {
+        "start": 7400,
+        "dur": 182
+      },
+      {
+        "start": 7602,
+        "dur": 116
+      },
+      {
+        "start": 7853,
+        "dur": 51
+      },
+      {
+        "start": 8125,
+        "dur": 71
+      }
+    ],
+    "cls": 0.0018,
+    "heapMB": 32.9,
+    "navWallMs": 365,
+    "readyPollMs": 7595,
+    "stats": {
+      "gpu": "ANGLE (Intel, Intel(R) HD Graphics 520 (0x00001916) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "canvas": [
+        1440,
+        900,
+        1440,
+        900
+      ],
+      "dpr": 1,
+      "pixelRatio": 1,
+      "calls": 85,
+      "triangles": 80742,
+      "points": 129,
+      "lines": 0,
+      "geometries": 57,
+      "textures": 45,
+      "programs": 28,
+      "shadowAuto": true,
+      "shadowEnabled": true,
+      "frame": 114
+    },
+    "fpsIdle": {
+      "frames": 106,
+      "fps": 38.2,
+      "avgMs": 26.2,
+      "p95Ms": 34.6,
+      "maxMs": 49.7
+    },
+    "select": {
+      "panelOpenMs": 1316,
+      "panelOpenPollMs": 110,
+      "fpsCameraMove": {
+        "frames": 57,
+        "fps": 23.3,
+        "avgMs": 42.9,
+        "p95Ms": 67,
+        "maxMs": 283
+      }
+    },
+    "panelOpen": {
+      "fps": {
+        "frames": 69,
+        "fps": 27.7,
+        "avgMs": 36.16,
+        "p95Ms": 52.7,
+        "maxMs": 66.5
+      },
+      "stats": {
+        "gpu": "ANGLE (Intel, Intel(R) HD Graphics 520 (0x00001916) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "canvas": [
+          1440,
+          900,
+          1440,
+          900
+        ],
+        "dpr": 1,
+        "pixelRatio": 1,
+        "calls": 93,
+        "triangles": 81836,
+        "points": 129,
+        "lines": 0,
+        "geometries": 62,
+        "textures": 46,
+        "programs": 29,
+        "shadowAuto": true,
+        "shadowEnabled": true,
+        "frame": 1216
+      },
+      "panel": [
+        1000,
+        0,
+        440,
+        900
+      ],
+      "route": [
+        "city-route-workshops"
+      ]
+    },
+    "directory": {
+      "hidden": "false",
+      "rows": 4,
+      "rect": [
+        20,
+        76,
+        374,
+        663
+      ]
+    },
+    "reenter": {
+      "stats": {
+        "gpu": "ANGLE (Intel, Intel(R) HD Graphics 520 (0x00001916) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "canvas": [
+          1440,
+          900,
+          1440,
+          900
+        ],
+        "dpr": 1,
+        "pixelRatio": 1,
+        "calls": 85,
+        "triangles": 80742,
+        "points": 129,
+        "lines": 0,
+        "geometries": 57,
+        "textures": 45,
+        "programs": 28,
+        "shadowAuto": true,
+        "shadowEnabled": true,
+        "frame": 102
+      },
+      "memory": {
+        "usedSize": 44591304,
+        "totalSize": 67231744,
+        "embedderHeapUsedSize": 10951528,
+        "backingStorageSize": 8105651
+      }
+    }
+  },
+  "worldTablet": {
+    "viewport": [
+      820,
+      1180
+    ],
+    "path": "/world?quality=high",
+    "ttfbMs": 47,
+    "dclMs": 514,
+    "loadMs": 515,
+    "requests": 11,
+    "jsRequests": 4,
+    "jsTransferKB": 310,
+    "jsDecodedKB": 1039.3,
+    "totalTransferKB": 452.5,
+    "longTasks": 5,
+    "longTaskMs": 2564,
+    "longestTaskMs": 2301,
+    "longTaskList": [
+      {
+        "start": 552,
+        "dur": 69
+      },
+      {
+        "start": 715,
+        "dur": 2301
+      },
+      {
+        "start": 3022,
+        "dur": 77
+      },
+      {
+        "start": 3696,
+        "dur": 61
+      },
+      {
+        "start": 4816,
+        "dur": 56
+      }
+    ],
+    "cls": 0.0021,
+    "heapMB": 53.5,
+    "stats": {
+      "gpu": "ANGLE (Intel, Intel(R) HD Graphics 520 (0x00001916) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "canvas": [
+        820,
+        1180,
+        820,
+        1180
+      ],
+      "dpr": 1,
+      "pixelRatio": 1,
+      "calls": 76,
+      "triangles": 80724,
+      "points": 129,
+      "lines": 0,
+      "geometries": 57,
+      "textures": 40,
+      "programs": 28,
+      "shadowAuto": true,
+      "shadowEnabled": true,
+      "frame": 133
+    },
+    "fpsIdle": {
+      "frames": 108,
+      "fps": 43.3,
+      "avgMs": 23.1,
+      "p95Ms": 35.3,
+      "maxMs": 38
+    },
+    "layout": {
+      "overflowX": 0,
+      "dock": [
+        0,
+        1114,
+        820,
+        46
+      ],
+      "zoom": [
+        754,
+        72,
+        42,
+        124
+      ]
+    }
+  },
+  "worldMobile": {
+    "viewport": [
+      390,
+      844
+    ],
+    "path": "/world?quality=high",
+    "ttfbMs": 393,
+    "dclMs": 1442,
+    "loadMs": 1442,
+    "requests": 11,
+    "jsRequests": 4,
+    "jsTransferKB": 310,
+    "jsDecodedKB": 1039.3,
+    "totalTransferKB": 452.5,
+    "longTasks": 3,
+    "longTaskMs": 2354,
+    "longestTaskMs": 2173,
+    "longTaskList": [
+      {
+        "start": 1489,
+        "dur": 55
+      },
+      {
+        "start": 1595,
+        "dur": 2173
+      },
+      {
+        "start": 3771,
+        "dur": 126
+      }
+    ],
+    "cls": 0,
+    "heapMB": 59.4,
+    "stats": {
+      "gpu": "ANGLE (Intel, Intel(R) HD Graphics 520 (0x00001916) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "canvas": [
+        390,
+        844,
+        390,
+        844
+      ],
+      "dpr": 1,
+      "pixelRatio": 1,
+      "calls": 76,
+      "triangles": 80724,
+      "points": 129,
+      "lines": 0,
+      "geometries": 57,
+      "textures": 40,
+      "programs": 28,
+      "shadowAuto": true,
+      "shadowEnabled": true,
+      "frame": 160
+    },
+    "fpsIdle": {
+      "frames": 149,
+      "fps": 60.1,
+      "avgMs": 16.63,
+      "p95Ms": 17.1,
+      "maxMs": 17.7
+    },
+    "layout": {
+      "overflowX": 0,
+      "dockScroll": [
+        283,
+        574
+      ]
+    }
+  },
+  "worldDpr2": {
+    "stats": {
+      "gpu": "ANGLE (Intel, Intel(R) HD Graphics 520 (0x00001916) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "canvas": [
+        2880,
+        1800,
+        1440,
+        900
+      ],
+      "dpr": 2,
+      "pixelRatio": 2,
+      "calls": 85,
+      "triangles": 80742,
+      "points": 129,
+      "lines": 0,
+      "geometries": 57,
+      "textures": 45,
+      "programs": 28,
+      "shadowAuto": true,
+      "shadowEnabled": true,
+      "frame": 68
+    },
+    "fpsIdle": {
+      "frames": 36,
+      "fps": 14.9,
+      "avgMs": 67.02,
+      "p95Ms": 117.5,
+      "maxMs": 135.5
+    }
+  },
+  "fallback": {
+    "canvases": 0,
+    "hasDirectoryButton": true
+  },
+  "errors": [],
+  "warnings": [],
+  "failedRequests": []
+}

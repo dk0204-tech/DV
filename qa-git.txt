@@ -1,0 +1,5 @@
+?? qa-diag.txt
+?? qa-git.txt
+?? qa-ls.txt
+?? qa-ps.txt
+EXIT=0

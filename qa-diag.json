@@ -1,0 +1,189 @@
+{
+  "world": {
+    "readyMs": 5971,
+    "readyWall": 6011,
+    "timings": {
+      "buildCity": 872.9,
+      "markers": 17.4,
+      "firstRender": 4021,
+      "total": 4912
+    },
+    "stats": {
+      "calls": 85,
+      "triangles": 80742,
+      "geometries": 57,
+      "textures": 43,
+      "programs": 28
+    },
+    "fpsIdle": {
+      "fps": 43.2,
+      "avgMs": 23.15,
+      "p95Ms": 34.1
+    },
+    "topSelfMs": [
+      {
+        "fn": "w @ three-DncolZxQ.js:3769",
+        "ms": 4286
+      },
+      {
+        "fn": "(program) @ :0",
+        "ms": 406
+      },
+      {
+        "fn": "(idle) @ :0",
+        "ms": 250
+      },
+      {
+        "fn": "c @ WorldPage-qGIPylPw.js:1",
+        "ms": 122
+      },
+      {
+        "fn": "bt @ three-DncolZxQ.js:3828",
+        "ms": 88
+      },
+      {
+        "fn": "(garbage collector) @ :0",
+        "ms": 84
+      },
+      {
+        "fn": "r @ WorldPage-qGIPylPw.js:1",
+        "ms": 37
+      },
+      {
+        "fn": "add @ WorldPage-qGIPylPw.js:1",
+        "ms": 30
+      },
+      {
+        "fn": "_ @ three-DncolZxQ.js:5",
+        "ms": 29
+      },
+      {
+        "fn": "bo @ WorldPage-qGIPylPw.js:112",
+        "ms": 28
+      },
+      {
+        "fn": "q @ three-DncolZxQ.js:3804",
+        "ms": 25
+      },
+      {
+        "fn": "box @ WorldPage-qGIPylPw.js:1",
+        "ms": 22
+      },
+      {
+        "fn": "gi @ three-DncolZxQ.js:5",
+        "ms": 19
+      },
+      {
+        "fn": "m @ three-DncolZxQ.js:3776",
+        "ms": 19
+      },
+      {
+        "fn": "setFromEuler @ three-DncolZxQ.js:5",
+        "ms": 18
+      },
+      {
+        "fn": "Ce @ three-DncolZxQ.js:5",
+        "ms": 18
+      }
+    ],
+    "panelFps": {
+      "fps": 31.1,
+      "avgMs": 32.19,
+      "p95Ms": 37.1
+    },
+    "panelCss": {
+      "backdrop": "blur(18px)",
+      "bg": "linear-gradient(rgba(23, 24, 52, 0.92), rgba(12, 13, 27, 0.96))",
+      "panelBackdrop": "blur(18px)"
+    },
+    "errors": []
+  },
+  "worldReduced": {
+    "idleFrames1_5s": 0,
+    "framesAfterClick": 1,
+    "panelHidden": "false",
+    "errors": []
+  },
+  "landing": {
+    "canvasWaitMs": 6802,
+    "canvasWaitWallMs": 6842,
+    "fpsIdle": {
+      "fps": 29.7,
+      "avgMs": 33.72,
+      "p95Ms": 49.8
+    },
+    "topSelfMs": [
+      {
+        "fn": "w @ three-DncolZxQ.js:3769",
+        "ms": 5313
+      },
+      {
+        "fn": "(anonymous) @ index-BITpiBXa.js:17",
+        "ms": 231
+      },
+      {
+        "fn": "(idle) @ :0",
+        "ms": 202
+      },
+      {
+        "fn": "uc @ index-BITpiBXa.js:10",
+        "ms": 103
+      },
+      {
+        "fn": "(program) @ :0",
+        "ms": 95
+      },
+      {
+        "fn": "Ua @ index-BITpiBXa.js:24",
+        "ms": 65
+      },
+      {
+        "fn": "R @ index-BITpiBXa.js:124",
+        "ms": 62
+      },
+      {
+        "fn": "(garbage collector) @ :0",
+        "ms": 48
+      },
+      {
+        "fn": "u @ gsap-DdEiTQuA.js:15",
+        "ms": 39
+      },
+      {
+        "fn": "computeBoundingSphere @ three-DncolZxQ.js:5",
+        "ms": 38
+      },
+      {
+        "fn": "xn @ index-BITpiBXa.js:24",
+        "ms": 36
+      },
+      {
+        "fn": "q @ three-DncolZxQ.js:3804",
+        "ms": 35
+      },
+      {
+        "fn": "Ad.setSize @ three-DncolZxQ.js:3828",
+        "ms": 27
+      },
+      {
+        "fn": "m @ three-DncolZxQ.js:3776",
+        "ms": 27
+      },
+      {
+        "fn": "(anonymous) @ index-BITpiBXa.js:128",
+        "ms": 24
+      },
+      {
+        "fn": "(anonymous) @ index-BITpiBXa.js:24",
+        "ms": 21
+      }
+    ],
+    "stats": {
+      "canvas": [
+        1152,
+        720
+      ]
+    },
+    "errors": []
+  }
+}

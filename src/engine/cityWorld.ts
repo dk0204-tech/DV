@@ -1610,7 +1610,6 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
   type CarStyle = 'sedan' | 'sport' | 'van' | 'taxi';
   interface CarRig {
     group: THREE.Group;
-    wheels: THREE.Mesh[];
     speed: number;
     offset: number;
     kind: 'street' | 'highway';
@@ -1643,25 +1642,13 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
       chassis.add(sign);
     }
     group.add(chassis);
-    const wheels: THREE.Mesh[] = [];
-    ([
-      [-0.9, -1.42],
-      [0.9, -1.42],
-      [-0.9, 1.42],
-      [0.9, 1.42],
-    ] as Array<[number, number]>).forEach(([wx, wz]) => {
-      const w = new THREE.Mesh(wheelGeo, wheelMat);
-      w.position.set(wx, 0.37, wz);
-      group.add(w);
-      wheels.push(w);
-    });
     const trail = new THREE.Mesh(trailGeo, trailMat);
     trail.position.set(0, 0.8, 4.62);
     group.add(trail);
     const pool = new THREE.Mesh(poolGeo, poolMat);
     pool.position.set(0, 0.08, -6.4);
     group.add(pool);
-    return { group, wheels };
+    return { group };
   };
 
   const cars: CarRig[] = [];
@@ -1677,11 +1664,10 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
     for (let k = 0; k < perLane; k++) {
       if (cars.length >= cfg.cars) break;
       const idx = l * perLane + k;
-      const { group, wheels } = createCar(paintColors[idx % paintColors.length], styles[idx % styles.length]);
+      const { group } = createCar(paintColors[idx % paintColors.length], styles[idx % styles.length]);
       scene.add(group);
       cars.push({
         group,
-        wheels,
         speed: lane.speed * (0.9 + rng() * 0.2),
         offset: ((k + 0.15 + rng() * 0.7) / perLane) * 350,
         kind: 'street',
@@ -1704,11 +1690,10 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
     for (let k = 0; k < perLaneHw; k++) {
       if (cars.length >= cfg.cars + cfg.hwCars) break;
       const idx = l * perLaneHw + k;
-      const { group, wheels } = createCar(paintColors[(idx + 2) % paintColors.length], styles[(idx + 1) % styles.length]);
+      const { group } = createCar(paintColors[(idx + 2) % paintColors.length], styles[(idx + 1) % styles.length]);
       scene.add(group);
       cars.push({
         group,
-        wheels,
         speed: lane.speed * (0.92 + rng() * 0.16),
         offset: (k + 0.1 + rng() * 0.55) / perLaneHw,
         kind: 'highway',
@@ -1720,11 +1705,31 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
     }
   });
 
+  // One instanced mesh for every wheel in the scene (replaces four meshes per car).
+  const wheelMesh = new THREE.InstancedMesh(wheelGeo, wheelMat, cars.length * 4);
+  wheelMesh.name = 'car-wheels';
+  wheelMesh.frustumCulled = false;
+  wheelMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  scene.add(wheelMesh);
+  const WHEEL_OFFSETS: Array<[number, number]> = [
+    [-0.9, -1.42],
+    [0.9, -1.42],
+    [-0.9, 1.42],
+    [0.9, 1.42],
+  ];
+  const wheelEuler = new THREE.Euler();
+  const wheelQuat = new THREE.Quaternion();
+  const wheelLocal = new THREE.Matrix4();
+  const wheelWorld = new THREE.Matrix4();
+  const wheelPos = new THREE.Vector3();
+  const wheelOne = new THREE.Vector3(1, 1, 1);
+
   const hwPos = new THREE.Vector3();
   const hwTan = new THREE.Vector3();
   const hwRightV = new THREE.Vector3();
   const updateCars = (t: number, dt: number) => {
-    for (const c of cars) {
+    for (let ci = 0; ci < cars.length; ci++) {
+      const c = cars[ci];
       if (c.kind === 'street') {
         const span = 350;
         const travel = mod(c.offset + t * c.speed, span);
@@ -1743,8 +1748,17 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
         c.group.lookAt(hwPos.x - hwTan.x * c.dir, hwPos.y - hwTan.y * c.dir, hwPos.z - hwTan.z * c.dir);
       }
       c.spin += (c.speed * dt) / 0.37;
-      for (const w of c.wheels) w.rotation.x = -c.spin;
+      c.group.updateMatrixWorld();
+      wheelEuler.set(-c.spin, 0, 0);
+      wheelQuat.setFromEuler(wheelEuler);
+      const base = ci * 4;
+      for (let w = 0; w < 4; w++) {
+        wheelLocal.compose(wheelPos.set(WHEEL_OFFSETS[w][0], 0.37, WHEEL_OFFSETS[w][1]), wheelQuat, wheelOne);
+        wheelWorld.multiplyMatrices(c.group.matrixWorld, wheelLocal);
+        wheelMesh.setMatrixAt(base + w, wheelWorld);
+      }
     }
+    wheelMesh.instanceMatrix.needsUpdate = true;
   };
 
   /* ---------------- Lights ---------------- */
@@ -1809,6 +1823,7 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
   let focusWeight = 0;
   let focusP0 = 0;
   let lastMood = -1;
+  const anchorCache: Record<string, { x: number; y: number; visible: boolean }> = {};
 
   let dprScale = 1;
   let lowFpsStep = 0;
@@ -1911,17 +1926,22 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
   };
 
   /* ---------------- Frame ---------------- */
-  const tick = (now: number) => {
-    if (disposed) return;
+  const canRun = () => !disposed && !paused && !document.hidden;
+  const schedule = () => {
+    if (raf || !canRun()) return;
+    last = performance.now();
     raf = requestAnimationFrame(tick);
-    const rawDt = (now - last) / 1000;
-    last = now;
-    if (paused || document.hidden) {
+  };
+  const tick = (now: number) => {
+    raf = 0;
+    if (!canRun()) {
       warmup = 1.6;
       fpsAccum = 0;
       fpsFrames = 0;
       return;
     }
+    const rawDt = (now - last) / 1000;
+    last = now;
     const dt = Math.min(0.05, Math.max(0.001, rawDt));
     time += dt;
 
@@ -1988,12 +2008,16 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
 
     // ---- project destination anchors for HTML markers ----
     if (opts.onAnchors) {
+      // Only send anchors whose screen position or visibility actually changed.
       const anchors: Record<string, AnchorPoint> = {};
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      let changed = false;
       destAnchor.forEach((pt, id) => {
         proj.copy(pt).project(camera);
         const inFront = proj.z > -1 && proj.z < 1;
-        const sx = (proj.x * 0.5 + 0.5) * window.innerWidth;
-        const sy = (-proj.y * 0.5 + 0.5) * window.innerHeight;
+        const sx = (proj.x * 0.5 + 0.5) * vw;
+        const sy = (-proj.y * 0.5 + 0.5) * vh;
         const dist = camera.position.distanceTo(pt);
         // Keep a margin so the pill label is never clipped by the screen edge.
         const edgeX = 84;
@@ -2003,12 +2027,17 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
           dist < 135 &&
           dist > 8 &&
           sx > edgeX &&
-          sx < window.innerWidth - edgeX &&
+          sx < vw - edgeX &&
           sy > 44 &&
-          sy < window.innerHeight - 16;
-        anchors[id] = { x: sx, y: sy, visible };
+          sy < vh - 16;
+        const prev = anchorCache[id];
+        if (!prev || prev.visible !== visible || (visible && (Math.abs(prev.x - sx) > 0.05 || Math.abs(prev.y - sy) > 0.05))) {
+          anchorCache[id] = { x: sx, y: sy, visible };
+          anchors[id] = { x: sx, y: sy, visible };
+          changed = true;
+        }
       });
-      opts.onAnchors(anchors);
+      if (changed) opts.onAnchors(anchors);
     }
 
     // ---- adaptive quality ----
@@ -2030,7 +2059,25 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
         }
       }
     }
+    if (canRun()) raf = requestAnimationFrame(tick);
   };
+
+  // Pause the loop while the tab is hidden and resume cleanly (no background frames).
+  const onVisibility = () => {
+    if (document.hidden) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      warmup = 1.6;
+      fpsAccum = 0;
+      fpsFrames = 0;
+    } else {
+      warmup = 1.6;
+      fpsAccum = 0;
+      fpsFrames = 0;
+      schedule();
+    }
+  };
+  document.addEventListener('visibilitychange', onVisibility);
 
   // First render so the canvas is never blank.
   applyPalette(0);
@@ -2053,7 +2100,15 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
     setPaused(next: boolean) {
       if (paused === next) return;
       paused = next;
-      last = performance.now();
+      if (paused) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        warmup = 1.6;
+        fpsAccum = 0;
+        fpsFrames = 0;
+      } else {
+        schedule();
+      }
     },
     focus(id: string) {
       if (!DEST_IDS.has(id)) return;
@@ -2070,7 +2125,9 @@ export function createCityWorld(canvas: HTMLCanvasElement, opts: CityWorldOption
       if (disposed) return;
       disposed = true;
       cancelAnimationFrame(raf);
+      raf = 0;
       window.removeEventListener('resize', onResize);
+      document.removeEventListener('visibilitychange', onVisibility);
       scene.traverse((obj) => {
         const mesh = obj as THREE.Mesh;
         if (mesh.geometry) mesh.geometry.dispose();

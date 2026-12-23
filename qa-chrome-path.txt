@@ -1,0 +1,2 @@
+ls: cannot access '/c/Program Files (x86)/Google/Chrome/Application/chrome.exe': No such file or directory
+/c/Program Files/Google/Chrome/Application/chrome.exe

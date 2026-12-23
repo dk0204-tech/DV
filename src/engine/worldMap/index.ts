@@ -36,6 +36,12 @@ export interface WorldMapController {
 
 const SIDE_PANEL_INSET = 220; // half of the 440px desktop side panel
 
+/** Upper bound on rendered pixels per quality tier so very large / high-DPI canvases stay affordable. */
+const MAX_RENDER_PIXELS: Record<MapQuality, number> = { high: 3_200_000, mid: 2_200_000, low: 1_400_000 };
+const MIN_PIXEL_RATIO = 0.65;
+/** Interval between shadow-map refreshes while motion is active (seconds). */
+const SHADOW_UPDATE_INTERVAL = 0.05;
+
 export function createWorldMap(options: WorldMapOptions): WorldMapController {
   const { host, mount } = options;
   const cfg = QUALITY[options.quality];
@@ -51,7 +57,10 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
   renderer.toneMappingExposure = 1.04;
   renderer.shadowMap.enabled = cfg.shadows;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cfg.pixelRatio));
+  // Shadows are refreshed on a cadence in the frame loop instead of on every draw.
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+  renderer.setPixelRatio(1);
 
   const canvas = renderer.domElement;
   canvas.style.display = 'block';
@@ -67,6 +76,13 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
 
   let w = Math.max(1, host.clientWidth || window.innerWidth || 1);
   let h = Math.max(1, host.clientHeight || window.innerHeight || 1);
+  /** Device-aware pixel ratio: sharp at native DPR, capped by tier and a pixel budget. */
+  const effectivePixelRatio = () => {
+    const base = Math.min(window.devicePixelRatio || 1, cfg.pixelRatio);
+    const budget = Math.sqrt(MAX_RENDER_PIXELS[options.quality] / Math.max(1, w * h));
+    return Math.max(MIN_PIXEL_RATIO, Math.min(base, budget));
+  };
+  renderer.setPixelRatio(effectivePixelRatio());
   renderer.setSize(w, h, false);
   rig.setViewport(w, h);
   mount.appendChild(canvas);
@@ -74,10 +90,17 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
   let city: CityRuntime | null = null;
   let markers: MarkerSystem | null = null;
   let route: RouteSystem | null = null;
+  // TEMP TIMING (removed with the debug hook before delivery)
+  const timings: Record<string, number> = {};
+  const tAll = performance.now();
   try {
+    const tCity = performance.now();
     city = buildCity(renderer, scene, cfg);
+    timings.buildCity = +(performance.now() - tCity).toFixed(1);
+    const tMarkers = performance.now();
     markers = createMarkers(MISSIONS);
     scene.add(markers.group);
+    timings.markers = +(performance.now() - tMarkers).toFixed(1);
   } catch (err) {
     if (canvas.parentElement === mount) mount.removeChild(canvas);
     renderer.dispose();
@@ -85,7 +108,6 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
   }
 
   let disposed = false;
-  let running = false;
   let contextLost = false;
   let rafId = 0;
   let readyFired = false;
@@ -96,6 +118,7 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
   let hoverId: MissionId | null = null;
   let elapsed = 0;
   let lastTime = performance.now();
+  let shadowAccum = 0;
 
   /* ---------------- selection + route ---------------- */
   const applySelectionVisuals = (id: MissionId | null) => {
@@ -135,7 +158,11 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
 
   // Render the first frame immediately so the city is shown even when the tab is
   // in the background and animation frames are paused.
+  renderer.shadowMap.needsUpdate = cfg.shadows;
+  const tFirst = performance.now();
   renderer.render(scene, camera);
+  timings.firstRender = +(performance.now() - tFirst).toFixed(1);
+  timings.total = +(performance.now() - tAll).toFixed(1);
   readyFired = true;
   options.onReady();
 
@@ -166,6 +193,7 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
     markers?.setHover(id);
     options.onHover(id, id && clientX !== undefined && clientY !== undefined ? { x: clientX, y: clientY } : null);
     canvas.style.cursor = id ? 'pointer' : 'grab';
+    scheduleFrame();
   };
 
   /* ---------------- pointer input ---------------- */
@@ -238,6 +266,7 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
     if (dragMode !== 'none') {
       if (hoverId !== null) setHover(null);
       else if (e.pointerType === 'mouse') canvas.style.cursor = 'grabbing';
+      scheduleFrame();
     }
   };
 
@@ -283,6 +312,7 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
     e.preventDefault();
     const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
     rig.zoom(Math.exp(delta * 0.0011));
+    scheduleFrame();
   };
 
   const onContextMenu = (e: Event) => e.preventDefault();
@@ -291,6 +321,7 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
   const resetView = () => {
     setHover(null);
     rig.goHome(reducedMotion);
+    scheduleFrame();
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -332,17 +363,40 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
       default:
         handled = false;
     }
-    if (handled) e.preventDefault();
+    if (handled) {
+      e.preventDefault();
+      scheduleFrame();
+    }
   };
 
   /* ---------------- frame loop ---------------- */
-  const frame = (now: number) => {
-    if (!running || disposed) return;
+  // One rAF loop, owned by the engine. With motion it runs continuously; with reduced
+  // motion it renders single frames only when something changes (demand rendering).
+  const scheduleFrame = () => {
+    if (rafId || disposed || contextLost || document.hidden) return;
+    lastTime = performance.now();
     rafId = requestAnimationFrame(frame);
+  };
+
+  const frame = (now: number) => {
+    rafId = 0;
+    if (disposed || contextLost || document.hidden) return;
     const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
     lastTime = now;
     const motion = !reducedMotion;
-    if (motion) elapsed += dt;
+    if (motion) {
+      elapsed += dt;
+      if (cfg.shadows) {
+        shadowAccum += dt;
+        if (shadowAccum >= SHADOW_UPDATE_INTERVAL) {
+          renderer.shadowMap.needsUpdate = true;
+          shadowAccum = 0;
+        }
+      }
+    } else if (cfg.shadows) {
+      // Static scene: only react to the change that woke this single frame.
+      renderer.shadowMap.needsUpdate = true;
+    }
     rig.update(dt, reducedMotion);
     city?.update(dt, motion);
     markers?.update(elapsed, dt, motion, rig.narrow, camera, rig.viewHeight);
@@ -352,41 +406,33 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
       readyFired = true;
       options.onReady();
     }
-  };
-
-  const startLoop = () => {
-    if (running || disposed || contextLost) return;
-    running = true;
-    lastTime = performance.now();
-    rafId = requestAnimationFrame(frame);
-  };
-
-  const stopLoop = () => {
-    running = false;
-    cancelAnimationFrame(rafId);
+    if (!reducedMotion) scheduleFrame();
   };
 
   /* ---------------- context loss + visibility ---------------- */
   const onContextLost = (e: Event) => {
     e.preventDefault();
     contextLost = true;
-    stopLoop();
+    cancelAnimationFrame(rafId);
+    rafId = 0;
     options.onContextLost();
   };
 
   const onContextRestored = () => {
     contextLost = false;
     lastTime = performance.now();
+    if (cfg.shadows) renderer.shadowMap.needsUpdate = true;
     options.onContextRestored();
-    startLoop();
+    scheduleFrame();
   };
 
   const onVisibility = () => {
     if (document.hidden) {
-      stopLoop();
-    } else if (!contextLost && !disposed) {
-      lastTime = performance.now();
-      startLoop();
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    } else {
+      if (cfg.shadows) renderer.shadowMap.needsUpdate = true;
+      scheduleFrame();
     }
   };
 
@@ -398,11 +444,14 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
     if (nw === w && nh === h) return;
     w = nw;
     h = nh;
+    const nextRatio = effectivePixelRatio();
+    if (Math.abs(renderer.getPixelRatio() - nextRatio) > 0.001) renderer.setPixelRatio(nextRatio);
     renderer.setSize(w, h, false);
     rig.setViewport(w, h);
     updateInsets();
     city?.setDistrictLabelsVisible(!rig.narrow);
     if (reducedMotion) rig.snap();
+    scheduleFrame();
   });
   resizeObserver.observe(host);
 
@@ -419,7 +468,7 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
   host.addEventListener('keydown', onKeyDown);
   document.addEventListener('visibilitychange', onVisibility);
 
-  if (!document.hidden) startLoop();
+  scheduleFrame();
 
   // TEMP DEBUG (removed before delivery)
   (window as unknown as Record<string, unknown>).__worldMapDebug = {
@@ -427,6 +476,7 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
     scene,
     camera,
     rig,
+    timings,
     render: () => renderer.render(scene, camera),
     step: (n = 1, dt = 1 / 60) => {
       for (let i = 0; i < n; i++) {
@@ -443,14 +493,19 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
   return {
     focus(id) {
       const spot = WORLD_SPOTS[id];
-      if (spot) rig.focus(spot.x, spot.z, reducedMotion);
+      if (spot) {
+        rig.focus(spot.x, spot.z, reducedMotion);
+        scheduleFrame();
+      }
     },
     reset: resetView,
     zoomIn() {
       rig.zoom(0.8);
+      scheduleFrame();
     },
     zoomOut() {
       rig.zoom(1.25);
+      scheduleFrame();
     },
     setSelected(id) {
       if (id === selectedId) return;
@@ -462,24 +517,31 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
       } else {
         rig.goHome(reducedMotion);
       }
+      scheduleFrame();
     },
     setFilter(id) {
       filterId = id;
       markers?.setFilter(filterId);
+      scheduleFrame();
     },
     setPanelOpen(open) {
+      if (panelOpen === open) return;
       panelOpen = open;
       updateInsets();
       if (reducedMotion) rig.snap();
+      scheduleFrame();
     },
     setReducedMotion(value) {
+      if (reducedMotion === value) return;
       reducedMotion = value;
       if (value) rig.snap();
+      scheduleFrame();
     },
     dispose() {
       if (disposed) return;
       disposed = true;
-      stopLoop();
+      cancelAnimationFrame(rafId);
+      rafId = 0;
       resizeObserver.disconnect();
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);

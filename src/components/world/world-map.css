@@ -30,7 +30,6 @@
 
 .wm-tooltip {
   transform: translateY(-50%);
-  will-change: left, top;
 }
 
 .wm-tooltip-inner {

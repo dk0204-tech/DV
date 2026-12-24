@@ -7,6 +7,9 @@ import { cn } from '../lib/utils';
 import { Logo } from '../components/ui/Logo';
 import { SoundToggle } from '../components/ui/SoundToggle';
 import { MapViewport, type MapHandle } from '../components/world/MapViewport';
+import { EnvironmentControl } from '../components/world/EnvironmentControl';
+import { DEFAULT_HOUR, phaseForHour, type DayPhase, type EnvMode } from '../engine/worldMap/environment';
+import type { WeatherType } from '../engine/worldMap/weather';
 import { MissionPanel } from '../components/world/MissionPanel';
 import { EventDirectory } from '../components/world/EventDirectory';
 import { ProfilePanel } from '../components/world/ProfilePanel';
@@ -37,6 +40,11 @@ export default function WorldPage() {
   const [listOpen, setListOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  /* ---------------- world time + weather (engine owns the clock; React mirrors it) ---------------- */
+  const [envMode, setEnvMode] = useState<EnvMode>('auto');
+  const [weather, setWeather] = useState<WeatherType>('clear');
+  const [envClock, setEnvClock] = useState<{ hour: number; phase: DayPhase }>(() => ({ hour: DEFAULT_HOUR, phase: phaseForHour(DEFAULT_HOUR) }));
 
   const mapRef = useRef<MapHandle>(null);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -136,6 +144,15 @@ export default function WorldPage() {
     [play],
   );
 
+  const handleEnvironmentReport = useCallback((hour: number, phase: DayPhase) => {
+    setEnvClock((prev) => (prev.phase === phase && Math.abs(prev.hour - hour) < 0.04 ? prev : { hour, phase }));
+  }, []);
+
+  const handleEnvHourChange = useCallback((hour: number) => {
+    setEnvMode('manual');
+    setEnvClock({ hour, phase: phaseForHour(hour) });
+  }, []);
+
   const handleFilter = useCallback(
     (id: MissionId | null) => {
       setCategoryFilter((prev) => (prev === id ? null : id));
@@ -157,6 +174,10 @@ export default function WorldPage() {
         onSelect={handleSelect}
         panelOpen={!!selectedMission}
         filter={categoryFilter}
+        envMode={envMode}
+        envHour={envClock.hour}
+        weather={weather}
+        onEnvironment={handleEnvironmentReport}
       />
 
       {/* film grain + vignette */}
@@ -176,6 +197,15 @@ export default function WorldPage() {
         </div>
 
         <div className="pointer-events-auto flex items-center gap-1.5 md:gap-2">
+          <EnvironmentControl
+            mode={envMode}
+            hour={envClock.hour}
+            phase={envClock.phase}
+            weather={weather}
+            onModeChange={setEnvMode}
+            onHourChange={handleEnvHourChange}
+            onWeatherChange={setWeather}
+          />
           <div className="rounded-sm border border-cream/12 bg-[#15162e]/70 px-1 py-1 backdrop-blur-md">
             <SoundToggle className="!px-2 !py-1.5" />
           </div>

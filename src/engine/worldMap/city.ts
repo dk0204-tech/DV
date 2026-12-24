@@ -8,10 +8,12 @@ import { addPark, fillBlocks } from './buildings';
 import { addStreetLamps, buildBeachProps, buildBridge, buildHighway, buildMarina } from './infra';
 import { finalizeFoliageAndLamps } from './finalize';
 import { buildTraffic } from './traffic';
+import { buildBoats } from './boats';
 import { districtLabelTexture } from './textures';
+import type { EnvironmentState } from './environment';
 
 export interface CityRuntime {
-  update: (dt: number, motion: boolean) => void;
+  update: (dt: number, motion: boolean, env: EnvironmentState) => void;
   setDistrictLabelsVisible: (visible: boolean) => void;
   dispose: () => void;
 }
@@ -74,8 +76,9 @@ export function buildCity(renderer: THREE.WebGLRenderer, scene: THREE.Scene, qua
   addStreetLamps(kit);
 
   kit.buildStaticMeshes();
-  finalizeFoliageAndLamps(kit);
+  const foliage = finalizeFoliageAndLamps(kit);
   const updateTraffic = buildTraffic(kit);
+  const updateBoats = buildBoats(kit);
 
   /* ---------------- district name labels ---------------- */
   const labels: THREE.Sprite[] = [];
@@ -106,12 +109,38 @@ export function buildCity(renderer: THREE.WebGLRenderer, scene: THREE.Scene, qua
     kit.root.add(sprite);
   }
 
+  /* ---------------- buildings: deterministic window + accent lighting ---------------- */
+  const windowMats: Array<{ mat: THREE.MeshStandardMaterial; base: number }> = [];
+  for (const name of ['glass0', 'glass1', 'glass2', 'glass3', 'stucco0', 'stucco1', 'stucco2', 'stucco3', 'brick', 'warehouse']) {
+    const mat = kit.materials[name] as THREE.MeshStandardMaterial | undefined;
+    if (mat) windowMats.push({ mat, base: mat.emissiveIntensity });
+  }
+  const accentMat = kit.materials.emissive as THREE.MeshStandardMaterial | undefined;
+  const accentBase = accentMat ? accentMat.emissiveIntensity : 0;
+
   let elapsed = 0;
-  const update = (dt: number, motion: boolean) => {
+  let cloudDrift = 0;
+  let lastNight = -1;
+
+  const update = (dt: number, motion: boolean, env: EnvironmentState) => {
     const step = motion ? Math.min(Math.max(dt, 0), 0.05) : 0;
     elapsed += step;
-    atmosphere.update(elapsed);
-    updateTraffic(step, motion);
+    cloudDrift += step * env.wind;
+
+    // Lighting, sky, water, fog and exposure all read from the single shared state.
+    atmosphere.applyEnvironment(env);
+    atmosphere.update(elapsed, cloudDrift);
+    foliage.updateWind(elapsed, env.wind);
+    updateTraffic(step, motion, env);
+    updateBoats(step, motion);
+
+    if (Math.abs(env.night - lastNight) > 0.004) {
+      lastNight = env.night;
+      foliage.applyEnvironment(env);
+      const scale = 0.05 + 1.35 * env.night;
+      for (const w of windowMats) w.mat.emissiveIntensity = w.base * scale;
+      if (accentMat) accentMat.emissiveIntensity = accentBase * (0.3 + 0.7 * env.night);
+    }
   };
 
   return {

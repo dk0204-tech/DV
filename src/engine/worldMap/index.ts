@@ -4,6 +4,8 @@ import { QUALITY, WORLD_SPOTS, type MapQuality } from './layout';
 import { buildCity, type CityRuntime } from './city';
 import { createMarkers, createRoute, type MarkerSystem, type RouteSystem } from './markers';
 import { CameraRig } from './cameraRig';
+import { EnvironmentController, type DayPhase, type EnvMode } from './environment';
+import type { WeatherType } from './weather';
 
 export interface WorldMapOptions {
   /** Focusable outer element that receives keyboard events. */
@@ -15,9 +17,13 @@ export interface WorldMapOptions {
   selectedId: MissionId | null;
   filter?: MissionId | null;
   panelOpen?: boolean;
+  envMode?: EnvMode;
+  envHour?: number;
+  weather?: WeatherType;
   onSelect: (id: MissionId | null) => void;
   onHover: (id: MissionId | null, point: { x: number; y: number } | null) => void;
   onReady: () => void;
+  onEnvironment?: (hour: number, phase: DayPhase) => void;
   onContextLost: () => void;
   onContextRestored: () => void;
 }
@@ -31,6 +37,9 @@ export interface WorldMapController {
   setFilter: (id: MissionId | null) => void;
   setPanelOpen: (open: boolean) => void;
   setReducedMotion: (value: boolean) => void;
+  setEnvMode: (mode: EnvMode) => void;
+  setTimeOfDay: (hour: number) => void;
+  setWeather: (weather: WeatherType) => void;
   dispose: () => void;
 }
 
@@ -41,6 +50,13 @@ const MAX_RENDER_PIXELS: Record<MapQuality, number> = { high: 3_200_000, mid: 2_
 const MIN_PIXEL_RATIO = 0.65;
 /** Interval between shadow-map refreshes while motion is active (seconds). */
 const SHADOW_UPDATE_INTERVAL = 0.05;
+
+/* Runtime resolution adaptation: gentle scaling with hysteresis, never a quality-tier change. */
+const ADAPT_WINDOW = 2.5;
+const ADAPT_LOW_FPS = 26;
+const ADAPT_HIGH_FPS = 52;
+const ADAPT_MIN_SCALE = 0.7;
+const ADAPT_MAX_SCALE = 1;
 
 export function createWorldMap(options: WorldMapOptions): WorldMapController {
   const { host, mount } = options;
@@ -76,16 +92,27 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
 
   let w = Math.max(1, host.clientWidth || window.innerWidth || 1);
   let h = Math.max(1, host.clientHeight || window.innerHeight || 1);
-  /** Device-aware pixel ratio: sharp at native DPR, capped by tier and a pixel budget. */
+  let qualityScale = 1;
+  /** Device-aware pixel ratio: sharp at native DPR, capped by tier, pixel budget and live performance. */
   const effectivePixelRatio = () => {
     const base = Math.min(window.devicePixelRatio || 1, cfg.pixelRatio);
     const budget = Math.sqrt(MAX_RENDER_PIXELS[options.quality] / Math.max(1, w * h));
-    return Math.max(MIN_PIXEL_RATIO, Math.min(base, budget));
+    return Math.max(MIN_PIXEL_RATIO, Math.min(base, budget) * qualityScale);
   };
-  renderer.setPixelRatio(effectivePixelRatio());
-  renderer.setSize(w, h, false);
+  const applyRendererSize = () => {
+    const nextRatio = effectivePixelRatio();
+    if (Math.abs(renderer.getPixelRatio() - nextRatio) > 0.001) renderer.setPixelRatio(nextRatio);
+    renderer.setSize(w, h, false);
+  };
+  applyRendererSize();
   rig.setViewport(w, h);
   mount.appendChild(canvas);
+
+  const envController = new EnvironmentController({
+    mode: options.envMode ?? 'auto',
+    hour: options.envHour,
+    weather: options.weather ?? 'clear',
+  });
 
   let city: CityRuntime | null = null;
   let markers: MarkerSystem | null = null;
@@ -149,12 +176,21 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
   city?.setDistrictLabelsVisible(!rig.narrow);
   rig.snap();
 
+  // Apply the shared environment once before the synchronous first frame.
+  const initialEnv = envController.sample();
+  city.update(0, false, initialEnv);
+  renderer.shadowMap.needsUpdate = cfg.shadows;
+
   // Render the first frame immediately so the city is shown even when the tab is
   // in the background and animation frames are paused.
-  renderer.shadowMap.needsUpdate = cfg.shadows;
   renderer.render(scene, camera);
   readyFired = true;
   options.onReady();
+  options.onEnvironment?.(initialEnv.hour, initialEnv.phase);
+
+  /* ---------------- environment reporting ---------------- */
+  let lastReport = performance.now();
+  let lastReportedPhase: DayPhase = initialEnv.phase;
 
   /* ---------------- picking + hover ---------------- */
   const raycaster = new THREE.Raycaster();
@@ -359,9 +395,21 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
     }
   };
 
-  /* ---------------- frame loop ---------------- */
+  /* ---------------- frame loop + adaptive resolution ---------------- */
   // One rAF loop, owned by the engine. With motion it runs continuously; with reduced
   // motion it renders single frames only when something changes (demand rendering).
+  let perfSkip = ADAPT_WINDOW;
+  let perfTime = 0;
+  let perfFrames = 0;
+  let goodWindows = 0;
+
+  const resetAdaptive = () => {
+    perfSkip = ADAPT_WINDOW;
+    perfTime = 0;
+    perfFrames = 0;
+    goodWindows = 0;
+  };
+
   const scheduleFrame = () => {
     if (rafId || disposed || contextLost || document.hidden) return;
     lastTime = performance.now();
@@ -371,7 +419,8 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
   const frame = (now: number) => {
     rafId = 0;
     if (disposed || contextLost || document.hidden) return;
-    const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+    const rawDt = Math.max(0, (now - lastTime) / 1000);
+    const dt = Math.min(0.05, rawDt);
     lastTime = now;
     const motion = !reducedMotion;
     if (motion) {
@@ -383,19 +432,62 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
           shadowAccum = 0;
         }
       }
+      envController.advance(dt);
     } else if (cfg.shadows) {
       // Static scene: only react to the change that woke this single frame.
       renderer.shadowMap.needsUpdate = true;
     }
+
+    const env = envController.sample();
     rig.update(dt, reducedMotion);
-    city?.update(dt, motion);
+    city?.update(dt, motion, env);
     markers?.update(elapsed, dt, motion, rig.narrow, camera, rig.viewHeight);
     route?.update(dt, motion);
+
     renderer.render(scene, camera);
     if (!readyFired) {
       readyFired = true;
       options.onReady();
     }
+
+    // Throttled clock reporting for the HUD (never per-frame React updates).
+    if (options.onEnvironment) {
+      const nowMs = performance.now();
+      if (env.phase !== lastReportedPhase || nowMs - lastReport >= 1000) {
+        lastReport = nowMs;
+        lastReportedPhase = env.phase;
+        options.onEnvironment(env.hour, env.phase);
+      }
+    }
+
+    // Adaptive render resolution: reacts to measured frame rate with hysteresis.
+    if (motion && perfSkip <= 0) {
+      // Measure against wall-clock time so slow frames cannot stretch the window.
+      perfTime += rawDt;
+      perfFrames += 1;
+      if (perfTime >= ADAPT_WINDOW) {
+        const avgFps = perfFrames / perfTime;
+        perfTime = 0;
+        perfFrames = 0;
+        if (avgFps < ADAPT_LOW_FPS && qualityScale > ADAPT_MIN_SCALE) {
+          qualityScale = Math.max(ADAPT_MIN_SCALE, qualityScale - 0.1);
+          applyRendererSize();
+          goodWindows = 0;
+        } else if (avgFps > ADAPT_HIGH_FPS) {
+          goodWindows += 1;
+          if (goodWindows >= 3 && qualityScale < ADAPT_MAX_SCALE) {
+            qualityScale = Math.min(ADAPT_MAX_SCALE, qualityScale + 0.05);
+            applyRendererSize();
+            goodWindows = 0;
+          }
+        } else {
+          goodWindows = 0;
+        }
+      }
+    } else if (motion && perfSkip > 0) {
+      perfSkip = Math.max(0, perfSkip - rawDt);
+    }
+
     if (!reducedMotion) scheduleFrame();
   };
 
@@ -413,6 +505,7 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
     lastTime = performance.now();
     if (cfg.shadows) renderer.shadowMap.needsUpdate = true;
     options.onContextRestored();
+    resetAdaptive();
     scheduleFrame();
   };
 
@@ -421,7 +514,9 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
       cancelAnimationFrame(rafId);
       rafId = 0;
     } else {
+      lastTime = performance.now();
       if (cfg.shadows) renderer.shadowMap.needsUpdate = true;
+      resetAdaptive();
       scheduleFrame();
     }
   };
@@ -434,13 +529,12 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
     if (nw === w && nh === h) return;
     w = nw;
     h = nh;
-    const nextRatio = effectivePixelRatio();
-    if (Math.abs(renderer.getPixelRatio() - nextRatio) > 0.001) renderer.setPixelRatio(nextRatio);
-    renderer.setSize(w, h, false);
+    applyRendererSize();
     rig.setViewport(w, h);
     updateInsets();
     city?.setDistrictLabelsVisible(!rig.narrow);
     if (reducedMotion) rig.snap();
+    resetAdaptive();
     scheduleFrame();
   });
   resizeObserver.observe(host);
@@ -505,6 +599,27 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
       if (reducedMotion === value) return;
       reducedMotion = value;
       if (value) rig.snap();
+      scheduleFrame();
+    },
+    setEnvMode(mode) {
+      if (envController.mode === mode) return;
+      envController.setMode(mode);
+      lastReport = 0;
+      lastReportedPhase = 'afternoon';
+      const env = envController.sample();
+      options.onEnvironment?.(env.hour, env.phase);
+      scheduleFrame();
+    },
+    setTimeOfDay(hour) {
+      envController.setHour(hour);
+      lastReport = 0;
+      const env = envController.sample();
+      lastReportedPhase = env.phase;
+      options.onEnvironment?.(env.hour, env.phase);
+      scheduleFrame();
+    },
+    setWeather(weather) {
+      envController.setWeather(weather);
       scheduleFrame();
     },
     dispose() {

@@ -3,6 +3,8 @@ import { getMission, type MissionId } from '../../data/events';
 import { pickTier, usePrefersReducedMotion } from '../../hooks/useEnvironment';
 import { cn } from '../../lib/utils';
 import { createWorldMap, type WorldMapController, type WorldMapOptions } from '../../engine/worldMap';
+import type { DayPhase, EnvMode } from '../../engine/worldMap/environment';
+import type { WeatherType } from '../../engine/worldMap/weather';
 import { AerialFallback } from './AerialFallback';
 import type { MapHandle } from './mapHandle';
 import './world-map.css';
@@ -14,6 +16,10 @@ interface MapViewportProps {
   onSelect: (id: MissionId | null) => void;
   panelOpen: boolean;
   filter?: MissionId | null;
+  envMode?: EnvMode;
+  envHour?: number;
+  weather?: WeatherType;
+  onEnvironment?: (hour: number, phase: DayPhase) => void;
 }
 
 type Phase = 'loading' | 'ready' | 'restoring' | 'fallback';
@@ -46,7 +52,7 @@ function webglAvailable(): boolean {
  */
 export const MapViewport = memo(
   forwardRef<MapHandle, MapViewportProps>(function MapViewport(
-  { selectedId, onSelect, panelOpen, filter = null },
+  { selectedId, onSelect, panelOpen, filter = null, envMode = 'auto', envHour, weather = 'clear', onEnvironment },
   ref,
 ) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -54,8 +60,8 @@ export const MapViewport = memo(
   const fallbackRef = useRef<MapHandle>(null);
   const controllerRef = useRef<WorldMapController | null>(null);
   const reduced = usePrefersReducedMotion();
-  const callbacksRef = useRef({ onSelect, selectedId, reduced, filter, panelOpen });
-  callbacksRef.current = { onSelect, selectedId, reduced, filter, panelOpen };
+  const callbacksRef = useRef({ onSelect, selectedId, reduced, filter, panelOpen, onEnvironment });
+  callbacksRef.current = { onSelect, selectedId, reduced, filter, panelOpen, onEnvironment };
 
   const [phase, setPhase] = useState<Phase>('loading');
   const [fallbackReason, setFallbackReason] = useState('3D view unavailable — showing 2D city map');
@@ -85,6 +91,10 @@ export const MapViewport = memo(
           selectedId: callbacksRef.current.selectedId,
           filter: callbacksRef.current.filter,
           panelOpen: callbacksRef.current.panelOpen,
+          envMode,
+          envHour,
+          weather,
+          onEnvironment: (hour, phase) => callbacksRef.current.onEnvironment?.(hour, phase),
           onSelect: (id) => callbacksRef.current.onSelect(id),
           onHover: (id, point) => {
             if (id && point) setHover({ id, x: point.x, y: point.y });
@@ -147,6 +157,17 @@ export const MapViewport = memo(
     controller.setPanelOpen(panelOpen);
     controller.setReducedMotion(reduced);
   }, [phase, selectedId, filter, panelOpen, reduced]);
+
+  /* ---------------- sync environment intent into the engine ---------------- */
+  useEffect(() => {
+    const controller = controllerRef.current;
+    if (!controller) return;
+    controller.setEnvMode(envMode);
+    controller.setWeather(weather);
+    // In automatic mode the engine clock is the single source of truth; only manual time
+    // is pushed back from React (and only to set the requested hour).
+    if (envMode === 'manual' && typeof envHour === 'number') controller.setTimeOfDay(envHour);
+  }, [phase, envMode, envHour, weather]);
 
   useImperativeHandle(
     ref,

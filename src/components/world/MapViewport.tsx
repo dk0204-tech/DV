@@ -39,10 +39,10 @@ function webglAvailable(): boolean {
 }
 
 /**
- * /world map viewport: mounts the lazy 3D city engine, shows a minimal loading
- * state, handles WebGL context loss, and falls back to the 2D aerial map when
- * WebGL is unavailable. The engine owns the render loop; React only renders
- * HUD overlays and forwards intent.
+ * /world map viewport: mounts the 3D city engine directly into the map viewport,
+ * handles WebGL context loss, and falls back to the 2D aerial map when WebGL is
+ * unavailable. The engine owns the render loop; React only renders HUD overlays
+ * and forwards intent.
  */
 export const MapViewport = memo(
   forwardRef<MapHandle, MapViewportProps>(function MapViewport(
@@ -123,12 +123,14 @@ export const MapViewport = memo(
       }
     };
 
-    // Give the loading state a frame to paint before the scene is built.
-    const bootTimer = window.setTimeout(boot, 40);
+    // Start the engine right away. A microtask keeps the mount and cleanup in
+    // step under React StrictMode so the scene is never built twice.
+    queueMicrotask(() => {
+      if (!cancelled) boot();
+    });
 
     return () => {
       cancelled = true;
-      window.clearTimeout(bootTimer);
       window.clearTimeout(lostTimer);
       controller?.dispose();
       controller = null;
@@ -194,43 +196,27 @@ export const MapViewport = memo(
       className="absolute inset-0 select-none overflow-hidden bg-[#0c0d1b] outline-none"
     >
       {/* WebGL canvas mount (engine appends its canvas here) */}
-      <div
-        ref={mountRef}
-        className={cn(
-          'absolute inset-0 transition-opacity duration-700 ease-cinema',
-          phase === 'ready' ? 'opacity-100' : 'opacity-0',
-        )}
-      />
+      <div ref={mountRef} className="absolute inset-0" />
 
       {/* soft vignette over the 3D scene */}
       <div className="pointer-events-none absolute inset-0 z-[5] bg-[radial-gradient(ellipse_at_center,transparent_56%,rgba(7,6,14,0.42)_100%)]" />
 
-      {/* loading / restoring state */}
-      <div
-        aria-hidden={phase === 'ready'}
-        role={phase === 'ready' ? undefined : 'status'}
-        className={cn(
-          'pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 transition-opacity duration-700',
-          phase === 'restoring' ? 'bg-[#0c0d1b]/80 backdrop-blur-sm' : 'bg-[#0c0d1b]',
-          phase === 'ready' ? 'opacity-0' : 'opacity-100',
-        )}
-      >
-        <div className="flex flex-col items-center gap-3 px-6 text-center">
-          <span className="t-mono-sm text-amber/90">DATAVISTA · VISTA BAY</span>
-          <span className="t-display text-[clamp(1.9rem,5.5vw,3rem)] leading-none text-cream">
-            {phase === 'restoring' ? 'RESTORING THE VIEW' : 'BUILDING THE CITY'}
-          </span>
-          <div className="wm-loader mt-1 h-[2px] w-48 overflow-hidden rounded-full bg-cream/10">
-            <span className="wm-loader-bar" />
+      {/* WebGL context-loss recovery state (not shown during normal load) */}
+      {phase === 'restoring' && (
+        <div
+          role="status"
+          className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-[#0c0d1b]/80 backdrop-blur-sm"
+        >
+          <div className="flex flex-col items-center gap-3 px-6 text-center">
+            <span className="t-mono-sm text-amber/90">DATAVISTA · VISTA BAY</span>
+            <span className="t-display text-[clamp(1.9rem,5.5vw,3rem)] leading-none text-cream">RESTORING THE VIEW</span>
+            <span className="t-mono-sm mt-1 text-cream/45">Reconnecting the 3D view</span>
           </div>
-          <span className="t-mono-sm mt-1 text-cream/45">
-            {phase === 'restoring' ? 'Reconnecting the 3D view' : 'Preparing the interactive 3D map'}
-          </span>
         </div>
-      </div>
+      )}
 
       {/* zoom + reset controls */}
-      {phase === 'ready' && (
+      {phase !== 'restoring' && (
         <div
           className={cn(
             'absolute right-4 top-[72px] z-20 flex flex-col gap-px overflow-hidden rounded-sm border border-cream/15 bg-ink/70 backdrop-blur-md transition-[right] duration-700 ease-cinema sm:right-6',
@@ -265,7 +251,7 @@ export const MapViewport = memo(
       </div>
 
       {/* hover preview (desktop) */}
-      {phase === 'ready' && hover && hoverMission && (
+      {phase !== 'restoring' && hover && hoverMission && (
         <div className="wm-tooltip pointer-events-none fixed z-30" style={{ left: tooltipLeft, top: tooltipTop }} role="tooltip">
           <div className="wm-tooltip-inner">
             <span className="wm-tooltip-dot" style={{ background: hoverMission.accent }} aria-hidden="true" />

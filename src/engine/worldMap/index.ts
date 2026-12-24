@@ -90,17 +90,10 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
   let city: CityRuntime | null = null;
   let markers: MarkerSystem | null = null;
   let route: RouteSystem | null = null;
-  // TEMP TIMING (removed with the debug hook before delivery)
-  const timings: Record<string, number> = {};
-  const tAll = performance.now();
   try {
-    const tCity = performance.now();
     city = buildCity(renderer, scene, cfg);
-    timings.buildCity = +(performance.now() - tCity).toFixed(1);
-    const tMarkers = performance.now();
     markers = createMarkers(MISSIONS);
     scene.add(markers.group);
-    timings.markers = +(performance.now() - tMarkers).toFixed(1);
   } catch (err) {
     if (canvas.parentElement === mount) mount.removeChild(canvas);
     renderer.dispose();
@@ -159,10 +152,7 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
   // Render the first frame immediately so the city is shown even when the tab is
   // in the background and animation frames are paused.
   renderer.shadowMap.needsUpdate = cfg.shadows;
-  const tFirst = performance.now();
   renderer.render(scene, camera);
-  timings.firstRender = +(performance.now() - tFirst).toFixed(1);
-  timings.total = +(performance.now() - tAll).toFixed(1);
   readyFired = true;
   options.onReady();
 
@@ -469,26 +459,6 @@ export function createWorldMap(options: WorldMapOptions): WorldMapController {
   document.addEventListener('visibilitychange', onVisibility);
 
   scheduleFrame();
-
-  // TEMP DEBUG (removed before delivery)
-  (window as unknown as Record<string, unknown>).__worldMapDebug = {
-    renderer,
-    scene,
-    camera,
-    rig,
-    timings,
-    render: () => renderer.render(scene, camera),
-    step: (n = 1, dt = 1 / 60) => {
-      for (let i = 0; i < n; i++) {
-        elapsed += dt;
-        rig.update(dt, false);
-        city?.update(dt, true);
-        markers?.update(elapsed, dt, true, rig.narrow, camera, rig.viewHeight);
-        route?.update(dt, true);
-      }
-      renderer.render(scene, camera);
-    },
-  };
 
   return {
     focus(id) {

@@ -1,22 +1,5 @@
 /* Styles used only by the /world 3D map viewport. */
 
-@keyframes wm-loader-slide {
-  0% {
-    transform: translateX(-110%);
-  }
-  100% {
-    transform: translateX(270%);
-  }
-}
-
-.wm-loader-bar {
-  display: block;
-  width: 40%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, #ffa948 35%, #f76685 65%, transparent);
-  animation: wm-loader-slide 1.25s cubic-bezier(0.65, 0, 0.35, 1) infinite;
-}
-
 @keyframes wm-tooltip-in {
   from {
     opacity: 0;
@@ -56,11 +39,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wm-loader-bar {
-    animation: none;
-    width: 100%;
-    opacity: 0.65;
-  }
   .wm-tooltip-inner {
     animation: none;
   }

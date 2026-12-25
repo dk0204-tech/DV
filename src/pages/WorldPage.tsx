@@ -8,6 +8,7 @@ import { Logo } from '../components/ui/Logo';
 import { SoundToggle } from '../components/ui/SoundToggle';
 import { MapViewport, type MapHandle } from '../components/world/MapViewport';
 import { EnvironmentControl } from '../components/world/EnvironmentControl';
+import { SoundtrackControl } from '../components/world/SoundtrackControl';
 import { DEFAULT_HOUR, phaseForHour, type DayPhase, type EnvMode } from '../engine/worldMap/environment';
 import type { WeatherType } from '../engine/worldMap/weather';
 import { MissionPanel } from '../components/world/MissionPanel';
@@ -179,6 +180,9 @@ export default function WorldPage() {
         weather={weather}
         onEnvironment={handleEnvironmentReport}
       />
+
+      {/* ---------------- exclusive map soundtrack (authenticated sessions only) ---------------- */}
+      <SoundtrackControl authenticated={!!user && ready} />
 
       {/* film grain + vignette */}
       <div className="grain pointer-events-none absolute inset-0 z-20 overflow-hidden" />
